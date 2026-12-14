@@ -1,8 +1,6 @@
 .koki-hunt {
-  --hunt-ink: #17161a;
   --hunt-paper: #f4eedf;
   --hunt-gold: #ffab73;
-  --hunt-muted: #cec5aa;
   background: radial-gradient(ellipse at 75% 0%, #321c23, transparent 58%), #111115;
   color: var(--hunt-paper);
   min-height: min(740px, 100svh);
@@ -10,13 +8,8 @@
 }
 
 .koki-hunt-inner {
-  max-width: 1030px;
+  max-width: 1280px;
   margin-inline: auto;
-}
-
-.koki-hunt .koki-hunt-nav {
-  border-bottom: 1px solid #788171;
-  margin-bottom: clamp(14px, 3vw, 27px);
 }
 
 .koki-hunt .koki-hunt-nav button {
@@ -33,50 +26,25 @@
   margin: 0 0 6px; color: var(--hunt-gold); font: 700 12px/1.5 var(--mono,monospace); letter-spacing: .12em;
 }
 
-.koki-hunt-quest-section {
-  margin-top: clamp(18px, 4vw, 33px);
-}
-
-.koki-hunt-quest-section h2 {
-  margin: 0 0 10px;
-  font-size: clamp(18px, 2.4vw, 25px);
-}
-
 .koki-hunt-quests {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.koki-hunt [data-hunt='cinder'] {
-  --hunt-art: #8e6146;
-  --hunt-art-dark: #422e27;
-}
-
-.koki-hunt [data-hunt='gale'] {
-  --hunt-art: #587f77;
-  --hunt-art-dark: #243f45;
-}
-
 .koki-hunt-quest,
 .koki-hunt-result {
   display: grid;
   grid-template-columns: minmax(100px, .82fr) minmax(0, 1.18fr);
-  background: var(--hunt-paper);
-  color: var(--hunt-ink);
+  color: #fff3e4;
 }
 
 .koki-hunt-quest-art {
   display: grid;
   place-items: center;
   min-width: 0;
-  background:
-    repeating-linear-gradient(143deg, transparent 0 14px, #f1d7a82b 15px, transparent 16px 27px),
-    radial-gradient(ellipse at 55% 48%, var(--hunt-art), var(--hunt-art-dark));
+  background: radial-gradient(ellipse at 50% 38%,var(--hunt-art),var(--hunt-art-dark));
 }
-
-
-
 .koki-hunt-quest-copy,
 .koki-hunt-result-copy {
   padding: clamp(15px, 2.8vw, 28px);
@@ -84,7 +52,6 @@
 
 .koki-hunt-quest-copy h3 {
   margin: 0;
-  font: 700 clamp(22px, 3vw, 33px)/1.2 'Yu Mincho', Georgia, serif;
 }
 
 .koki-hunt-quest-copy p:not(.koki-hunt-kicker),
@@ -92,11 +59,6 @@
   margin: 9px 0 16px;
   line-height: 1.65;
   font-size: 14px;
-}
-
-.koki-hunt-quest .koki-hunt-kicker,
-.koki-hunt-result .koki-hunt-kicker {
-  color: #576043;
 }
 
 .koki-hunt-quest-actions {
@@ -118,131 +80,11 @@
   border: 1px solid #576344;
 }
 
-.koki-hunt .koki-hunt-primary {
-  background: #344635;
-  color: var(--hunt-paper);
-  outline-color: #344635;
-}
-
-.koki-hunt .koki-hunt-secondary {
-  color: var(--hunt-ink);
-}
-
-.koki-hunt .koki-hunt-primary:hover {
-  background: #4e6141;
-}
-
-.koki-hunt-arena {
-  max-width: 880px;
-  margin-inline: auto;
-}
-
-.koki-hunt-arena-head,
-.koki-hunt-arena-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 9px;
-}
-
-.koki-hunt-arena h1 {
-  font-size: clamp(25px, 5vw, 40px);
-}
-
-.koki-hunt-arena-nav {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.koki-hunt-time {
-  font: 700 13px var(--mono, monospace);
-  color: var(--hunt-gold);
-}
-
-.koki-hunt-arena-nav button {
-  color: var(--hunt-paper);
-  min-height: 37px;
-  padding: 5px 8px;
-  border: 1px solid #89907c;
-  font-size: 12px;
-}
-
-.koki-hunt .koki-hunt-arena-fullscreen {
-  display: none;
-}
-
-.koki-hunt-meters {
-  display: grid;
-  grid-template-columns: 1fr .7fr 1fr;
-  gap: clamp(6px, 2vw, 16px);
-  margin-block: 12px 8px;
-}
-
-.koki-hunt-meter {
-  --meter-fill: #a9cb88;
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  font-size: clamp(10px, 1.8vw, 13px);
-}
-
-.koki-hunt-meter[data-kind='stamina'] { --meter-fill: #ecd086; }
-.koki-hunt-meter[data-kind='monster'] { --meter-fill: #f19a7b; }
-.koki-hunt-meter b { font-variant-numeric: tabular-nums; }
-
-.koki-hunt-meter progress {
-  appearance: none;
-  width: 100%;
-  height: 8px;
-  border: 0;
-  background: #4f594e;
-  color: var(--meter-fill);
-}
-
-.koki-hunt-meter progress::-webkit-progress-bar { background: #4f594e; }
-.koki-hunt-meter progress::-webkit-progress-value { background: var(--meter-fill); }
-.koki-hunt-meter progress::-moz-progress-bar { background: var(--meter-fill); }
-
-.koki-hunt-field {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border: 1px solid #9b967b;
-  background: #344532;
-}
-
 .koki-hunt-webgl-error {
   padding: clamp(24px, 6vw, 64px);
   background: #2d2521;
   color: #ffeed2;
   text-align: center;
-}
-
-.koki-hunt-status {
-  min-height: 36px;
-  padding: 7px 9px;
-  background: #29382f;
-  color: var(--hunt-paper);
-  text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.koki-hunt-status[data-warning='true'] { background: #773e32; color: #fff0d5; }
-.koki-hunt-status[data-opening='true'] { background: #d4c18b; color: #202b27; }
-
-.koki-hunt-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 9px;
-  margin-top: 10px;
-}
-
-.koki-hunt-controls p {
-  font-size: 13px;
-  margin: 0;
 }
 
 .koki-hunt-strikes {
@@ -251,162 +93,27 @@
 }
 
 .koki-hunt .koki-hunt-strikes button {
-  min-height: 44px;
-  padding: 7px 11px;
-  border: 1px solid #89907c;
-  color: #fff1d5;
-  background: #3c4c3e;
   touch-action: none;
-  font-weight: 700;
-}
-
-.koki-hunt .koki-hunt-strikes button:active {
-  background: #667952;
 }
 
 .koki-hunt .koki-hunt-strikes button:disabled {
   opacity: .55;
 }
 
-.koki-hunt .koki-hunt-strikes .koki-hunt-heavy {
-  background: #744735;
-}
-
-.koki-hunt-strikes kbd {
-  margin-inline-start: 3px;
-  color: #e6cf9d;
-  font-size: 11px;
-}
-
 .koki-hunt-stick {
   display: none;
 }
 
-.koki-hunt-result {
-  max-width: 750px;
-  margin-inline: auto;
-}
-
-.koki-hunt-result h1 {
-  font-size: clamp(33px, 6vw, 60px);
+.koki-hunt .koki-hunt-result h1 {
+  margin:12px 0; font-size: clamp(26px, 5vw, 54px);
   outline: none;
 }
 
 @media (max-width: 670px) {
   .koki-hunt-quests { grid-template-columns: minmax(0, 1fr); }
-  .koki-hunt-arena-head { align-items: flex-end; }
-  .koki-hunt-arena-nav { gap: 5px; }
 }
 
 @media (pointer: coarse), (max-width: 700px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
-  .app:has(> .koki-hunt--playing) {
-    max-width: none;
-    padding: 0;
-  }
-
-  .app:has(> .koki-hunt--playing) > :is(.header, .footer, .scroll-top),
-  .koki-hunt--playing .koki-hunt-nav {
-    display: none;
-  }
-
-  .koki-hunt--playing {
-    box-sizing: border-box;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 260px;
-    padding: max(5px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
-      max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-    overscroll-behavior: none;
-  }
-
-  .koki-hunt--playing .koki-hunt-inner {
-    height: 100%;
-    max-width: none;
-  }
-
-  .koki-hunt-arena {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    max-width: 1050px;
-    height: 100%;
-    gap: 5px;
-  }
-
-  .koki-hunt-arena-head {
-    align-items: center;
-    padding-inline: 3px;
-  }
-
-  .koki-hunt-arena h1 {
-    font-size: clamp(18px, 5vw, 24px);
-  }
-
-  .koki-hunt-arena-head .koki-hunt-kicker {
-    font-size: 10px;
-    margin-bottom: 2px;
-  }
-
-  .koki-hunt-arena-nav {
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-
-  .koki-hunt-arena-nav button {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 2px 5px;
-    font-size: 11px;
-  }
-
-  .koki-hunt .koki-hunt-arena-fullscreen {
-    display: inline-flex;
-  }
-
-  .koki-hunt-time {
-    font-size: 11px;
-  }
-
-  .koki-hunt-meters {
-    margin: 0 3px;
-  }
-
-  .koki-hunt-meter progress {
-    height: 6px;
-  }
-
-  .koki-hunt-board {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    border: 1px solid #9b967b;
-    background: var(--hunt-art-dark);
-  }
-
-  .koki-hunt-field {
-    box-sizing: border-box;
-    height: 100%;
-    border: 0;
-    background: transparent;
-    aspect-ratio: auto;
-  }
-
-  .koki-hunt-status {
-    min-height: 0;
-    padding: 5px 6px;
-  }
-
-  .koki-hunt-controls {
-    position: absolute;
-    inset: auto clamp(6px, 2vw, 18px) clamp(7px, 2vh, 16px);
-    align-items: end;
-    margin: 0;
-    pointer-events: none;
-  }
-
-  .koki-hunt-controls p,
-  .koki-hunt-controls kbd { display: none; }
-
   .koki-hunt-stick {
     position: relative;
     display: grid;
@@ -489,14 +196,11 @@
   overflow: hidden;
 }
 .koki-hunt-portrait img { position: absolute; width: auto; max-width: none; }
-.koki-hunt-fitting { max-width: 840px; margin: auto; }
-.koki-hunt-fitting h1 { margin: 0 0 16px; font-size: clamp(24px, 6vw, 40px); }
 .koki-hunt-looks { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; margin-bottom: 18px; }
 .koki-hunt-look {
   position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 5px;
-  border: 2px solid transparent; background: #e9e6db; color: #202c24; cursor: pointer;
+  border: 2px solid transparent; color: #ede5da; cursor: pointer;
 }
-.koki-hunt-look[aria-pressed='true'] { border-color: #526e4c; background: #f4f4df; }
 .koki-hunt-look span { position: absolute; right: 6px; top: 6px; border-radius: 50%; background: #324c39; color: white; width: 22px; }
 .koki-hunt-look img { height: clamp(128px, 22vw, 190px); max-width: 100%; object-fit: contain; }
 .koki-hunt-look small { font: 600 10px/1.2 monospace; letter-spacing: .06em; }
@@ -505,7 +209,6 @@
   .koki-hunt-looks { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 
-.koki-hunt-fitting .koki-hunt-secondary { background: var(--hunt-paper); }
 
 /* The hunt occupies its own viewport inside the archive. */
 .app:has(> .koki-hunt) { padding: 0; max-width: none; }
@@ -514,7 +217,6 @@
   box-sizing: border-box; min-height: 100svh;
   padding: max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
 }
-.koki-hunt-inner { max-width: 1280px; }
 .koki-hunt .koki-hunt-nav { border: 0; margin: 0 0 7px; }
 .koki-hunt .koki-hunt-nav button { color: #d0c4bc; }
 /* A leather-bound field journal, open on the approach to camp. */
@@ -592,43 +294,17 @@
 .koki-hunt .fm-start:is(:hover,:focus-visible) { background: #ffedc5; }
 .koki-hunt .fm-start:focus-visible { outline: 2px solid #fff2cf; outline-offset: 4px; }
 .koki-hunt .koki-hunt-primary {
-  border: 0; border-radius: 0; background: #ffae80; color: #1c1215; font-weight: 850; cursor: pointer;
-  clip-path: polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
+  border: 1px solid #e4c18a; font-weight: 800; cursor: pointer;
 }
-.koki-hunt .koki-hunt-primary:is(:hover,:focus-visible) { background: #ffe2b6; box-shadow: inset 0 0 0 3px #c96e4c; }
 .koki-hunt :is(.fm-start,.koki-hunt-primary):active { transform: translateY(2px); }
 .koki-hunt-quest-section,.koki-hunt-fitting,.koki-hunt-result { max-width: 1080px; margin: clamp(12px,5vh,50px) auto; }
 .fm-back { min-height: 44px; padding-inline: 0 10px; color: #ffc19c; letter-spacing: .1em; }
 .koki-hunt-quest-section h2,.koki-hunt-fitting h1 { font: 850 clamp(25px,4vw,52px)/1.15 system-ui,sans-serif; margin: 8px 0 23px; letter-spacing: -.04em; }
-.koki-hunt-quest,.koki-hunt-result { background: #232127; color: #fff3e4; border: 1px solid #4d4144; border-bottom: 4px solid var(--hunt-art); }
 .koki-hunt [data-hunt='cinder'] { --hunt-art: #bb8547; --hunt-art-dark: #4a2c26; }
-.koki-hunt [data-hunt='gale'] { --hunt-art: #c34243; --hunt-art-dark: #4b1c32; }
 .koki-hunt-quest-copy h3 { font: 850 clamp(20px,3vw,34px)/1.24 system-ui,sans-serif; letter-spacing: -.04em; }
-.koki-hunt-quest .koki-hunt-kicker,.koki-hunt-result .koki-hunt-kicker { color: #ffc5a3; }
-.koki-hunt-quest-art { background: repeating-linear-gradient(128deg,transparent 0 31px,#fff2df21 32px,transparent 33px),radial-gradient(ellipse at 50% 38%,var(--hunt-art),var(--hunt-art-dark)); }
-.koki-hunt-result-copy .koki-hunt-secondary { background: #f6ecdc; }
 .fm-verdict { display: block; font: italic 950 clamp(34px,7vw,77px)/1 system-ui,sans-serif; letter-spacing: -.065em; margin-bottom: 15px; color: #ffae80; }
-.koki-hunt-look { background: #252229; color: #ede5da; border-color: #53484a; border-bottom-width: 4px; }
+.koki-hunt-look { border-bottom-width: 4px; }
 .koki-hunt-look img { filter: drop-shadow(0 2px 1px #cdb8aa55); }
-.koki-hunt-look[aria-pressed='true'] { background: linear-gradient(150deg,#74524a,#372c32); border-color: #ffae80; }
-.koki-hunt-look span { background: #ffae80; color: #241917; }
-.koki-hunt-board { position: relative; isolation: isolate; }
-.koki-hunt-meters { position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none; margin: 0; padding: 8px 10px 21px;
-  display: grid; grid-template-columns: 38px minmax(0,1fr) minmax(0,1fr); grid-template-rows: auto auto; gap: 3px 7px;
-  background: linear-gradient(#131018eb,#17121bbe 55%,transparent); }
-.fm-hud-portrait { grid-row: 1/3; width: 38px; height: 44px; overflow: hidden; background: #8d675d; border-left: 3px solid #ffae80; }
-.fm-hud-portrait img { display: block; height: 120px; max-width: none; margin: 1px auto; }
-.koki-hunt-meter { gap: 1px; font: 700 clamp(9px,1.4vw,12px)/1.35 system-ui,sans-serif; }
-.koki-hunt-meter[data-kind='player'] { grid-column: 2; grid-row: 1; --meter-fill: #a3edcc; }
-.koki-hunt-meter[data-kind='stamina'] { grid-column: 2; grid-row: 2; --meter-fill: #ffd093; }
-.koki-hunt-meter[data-kind='monster'] { grid-column: 3; grid-row: 1/3; align-self: center; margin-left: 6%; --meter-fill: #ff785f; text-align: right; }
-.koki-hunt-meter progress { height: 7px; transform: skewX(-10deg); }
-.koki-hunt-meter[data-kind='monster'] progress { height: 11px; }
-.koki-hunt-arena h1 { font: 850 clamp(18px,4vw,31px)/1.15 system-ui,sans-serif; margin: 0; }
-.koki-hunt-status { background: #28232b; border-left: 3px solid #f3bf91; letter-spacing: .045em; }
-.koki-hunt-status[data-warning='true'] { background: #802e31; }
-.koki-hunt-status[data-opening='true'] { background: #e5bf84; }
-.fm-pause { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #18131aaa; }
 @media (max-width: 640px) {
   .fm-title { min-height: clamp(430px, calc(100svh - 90px), 850px); align-items: end; background-position: 72% center; }
   .fm-title::before { background: linear-gradient(0deg, #101a13fa 1%, #15231bd6 24%, #18261f4d 58%, transparent 78%); }
@@ -644,4 +320,195 @@
   .fm-title h1 { font-size: clamp(40px, 13svh, 66px); }
   .fm-insignia { display: none; }
   .koki-hunt .fm-start { margin-top: 16px; min-height: 44px; }
+}
+
+.koki-hunt:not(.koki-hunt--playing):not(:has(.fm-title)) {
+  background: linear-gradient(#101b1bd4,#141819f7), url('./kokiHuntCamp.webp') center / cover fixed;
+}
+.koki-hunt .fm-back, .koki-hunt .koki-hunt-kicker, .fm-verdict { color: #efd499; }
+.koki-hunt-quest-section h2,.koki-hunt-fitting h1,.koki-hunt-quest-copy h3 {
+  color:#fff1cf; font-family:'Yu Mincho',Georgia,serif;
+}
+.koki-hunt-quest-section { position:relative; }
+.fm-mode { display:flex; margin:0 0 18px; gap:6px; }
+.fm-mode button,.koki-hunt .koki-hunt-secondary {
+  color:#f7e9ca; background:#182422c9; border:1px solid #917e5c;
+  padding:10px 18px; font-size:14px; font-weight:700; cursor:pointer;
+}
+.fm-mode [aria-pressed='true'],.koki-hunt .koki-hunt-primary,.koki-hunt-look span {
+  background:linear-gradient(155deg,#ffebbd,#d6ae6b); color:#282116; clip-path:none;
+}
+.koki-hunt .koki-hunt-primary:hover { background:#fff1c9; box-shadow:none; }
+.koki-hunt-look { background:#172320db; border-color:#5e5b49; }
+.koki-hunt-look[aria-pressed='true'] { background:linear-gradient(145deg,#594d35,#29352c); border-color:#ebc788; }
+.fm-how { font-size:14px; color:#e9d6ad; margin:1.2em 0; }
+.koki-hunt-quest,.koki-hunt-result {
+  background:#192322eb; border:1px solid #8b7958; box-shadow:0 10px 28px #0b0c0c5c;
+}
+.koki-hunt-quest[data-duel='false'] { display:block; }
+.koki-hunt [data-hunt='gale'] { --hunt-art:#618899; --hunt-art-dark:#142e39; }
+.koki-hunt-quest-art:has(.fm-beast) {
+  background:radial-gradient(ellipse at 54% 80%, #10141294 0%, transparent 38%),
+    radial-gradient(ellipse at 50% 18%,var(--hunt-art),var(--hunt-art-dark));
+  overflow:hidden; position:relative;
+}
+.fm-beast { width:100%; aspect-ratio:2; filter:drop-shadow(0 12px 9px #0006); }
+.koki-hunt-quest-copy { padding:20px 24px 24px; }
+@media(min-width:760px){
+  .fm-mode { position:absolute; right:0; top:60px; }
+}
+
+/* 狩場 */
+.koki-hunt--playing {
+  padding:0; height:100vh; height:100dvh; min-height:260px; overflow:hidden;
+  user-select:none; -webkit-user-select:none; overscroll-behavior:none;
+  --inset-x:max(18px,2.6vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  --inset-y:max(17px,3vh,env(safe-area-inset-top));
+  --base:max(20px,3.5vh,env(safe-area-inset-bottom));
+  --gold:#ffe5aa; --panel:#101c1ce0;
+}
+.koki-hunt--playing .koki-hunt-nav {display:none}
+.koki-hunt--playing .koki-hunt-inner,.koki-hunt-arena,.koki-hunt-board,.koki-hunt-field {
+  height:100%; width:100%; max-width:none; position:relative;
+}
+.koki-hunt-arena { isolation:isolate; font-family:system-ui,sans-serif; }
+.koki-hunt-board::after {
+  content:''; position:absolute; pointer-events:none; inset:0; z-index:0;
+  background:linear-gradient(#10191bba,transparent 21%,transparent 74%,#10191b9c),
+    radial-gradient(ellipse closest-corner,transparent 74%,#100f1540);
+}
+.koki-hunt-board[data-hit='true']::after { box-shadow:inset 0 0 12vmin #c82a0ab0; }
+.koki-hunt-field { display:block; outline:none!important; touch-action:none; cursor:grab; }
+.koki-hunt-field:active {cursor:grabbing}
+.koki-hunt-arena-head,.koki-hunt-meters,.koki-hunt-controls,.koki-hunt-status,.fm-lock,.fm-radar,.fm-target {
+  position:absolute; z-index:1;
+}
+.koki-hunt-arena-head {
+  right:var(--inset-x); top:var(--inset-y); display:flex; align-items:center; gap:16px; z-index:3;
+}
+.koki-hunt-arena-head>div:first-child { text-align:right; text-shadow:0 1px 4px #181008; }
+.koki-hunt-arena-head .koki-hunt-kicker { font-size:12px; margin:0; color:var(--gold); }
+.koki-hunt-time { font:700 14px/1.3 ui-monospace,monospace; }
+.koki-hunt-arena-nav { display:flex; gap:4px; }
+.koki-hunt-arena-nav button,.koki-hunt .fm-lock,.koki-hunt .koki-hunt-strikes button {
+  color:#fff4da; background:var(--panel); border:1px solid #e9cf9380; border-radius:4px;
+  display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;
+  font:700 13px system-ui,sans-serif; min-height:40px; padding:7px 12px;
+}
+.koki-hunt .koki-hunt-arena-fullscreen { display:flex; min-width:40px; }
+.koki-hunt-meters {
+  inset:var(--inset-y) auto auto var(--inset-x); pointer-events:none;
+  display:grid; grid-template-columns:52px min(19vw,280px); gap:5px 11px;
+  text-shadow:0 1px 3px #0c110f,0 0 8px #0c110f;
+}
+.fm-hud-portrait {
+  grid-row:1/3; align-self:center; display:grid; justify-items:center; width:52px; height:52px;
+  border:3px double #e7cc8c; border-radius:50%; overflow:hidden;
+  background:radial-gradient(#dbbf7e,#66533b); box-shadow:0 3px 9px #0b121688;
+}
+.fm-hud-portrait img { height:150px; max-width:none; margin-top:3px; }
+.koki-hunt-meter {
+  display:grid; gap:3px; font:700 12px/1.15 system-ui,sans-serif; color:#fff5de;
+  --fill:linear-gradient(#c4ed85,#60b578);
+}
+.koki-hunt-meter span { display:flex; justify-content:space-between; }
+.koki-hunt-meter b { font:600 11px/1.2 ui-monospace,monospace; }
+.koki-hunt-meter progress {
+  display:block; appearance:none; width:100%; height:10px; border:1px solid #121e1edb;
+  transform:skewX(-18deg); background:#14171bc9; box-shadow:0 0 0 1px #ecd59470;
+}
+.koki-hunt-meter progress::-webkit-progress-bar {background:transparent}
+.koki-hunt-meter progress::-webkit-progress-value {background:var(--fill)}
+.koki-hunt-meter progress::-moz-progress-bar {background:var(--fill)}
+.koki-hunt-meter[data-kind='stamina'] { --fill:linear-gradient(#ffedab,#eda841); }
+.koki-hunt-meter[data-kind='stamina'] progress {height:7px}
+.koki-hunt-meter[data-kind='monster'] {
+  position:absolute; top:0; left:calc(50vw - var(--inset-x)); transform:translateX(-50%);
+  width:min(28vw,420px); gap:7px; --fill:linear-gradient(#ffa876,#dc5651);
+}
+.koki-hunt-meter[data-kind='monster'] span { justify-content:center; gap:10px; align-items:center; font:700 16px Georgia,serif; letter-spacing:.065em; }
+.koki-hunt-meter[data-kind='monster'] progress { height:11px; }
+.koki-hunt-controls {
+  inset:auto var(--inset-x) var(--base); display:flex; justify-content:space-between;
+  align-items:end; pointer-events:none; gap:10px;
+}
+.koki-hunt-controls p {font-size:12px; font-weight:600; text-shadow:0 2px 4px #000; margin:0 0 4px;}
+.koki-hunt-arena kbd {
+  font:700 11px monospace; padding:3px 5px; border:1px solid #ffedc69c;
+  color:var(--gold); border-radius:3px; background:#0c161b95; margin:0;
+}
+.koki-hunt .koki-hunt-strikes button { pointer-events:auto; min-height:44px; }
+.koki-hunt .koki-hunt-strikes .koki-hunt-heavy { background:#642f1ddb; }
+.koki-hunt .koki-hunt-strikes .koki-hunt-dodge { background:#224052db; }
+.koki-hunt .fm-lock { right:var(--inset-x); bottom:calc(var(--base) + 56px); }
+.koki-hunt .fm-lock[aria-pressed='true'] { color:var(--gold); border-color:#f7d79e; }
+.koki-hunt-arena button:is(:hover,:active) { color:#fff0c9; background:#56503b; }
+.fm-radar {
+  left:var(--inset-x); bottom:calc(var(--base) + 40px); width:clamp(92px,9vw,148px);
+  aspect-ratio:1; pointer-events:none; border-radius:50%; border:3px double #efd196bb;
+  background:repeating-radial-gradient(circle,transparent 0 21%,#fff2c939 22% 23%),
+    conic-gradient(from -35deg,#edd89341 70deg,transparent 70deg),#102625bc;
+  box-shadow:0 4px 16px #121a1659,inset 0 0 12px #15170c;
+}
+.fm-radar::before,.fm-radar i { content:''; position:absolute; transform:translate(-50%,-50%); }
+.fm-radar::before { top:50%;left:50%;width:14%;height:16%;background:#ffebad;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%); }
+.fm-radar i { top:var(--ry);left:var(--rx);width:11%;aspect-ratio:1;background:#ff653e;border:1px solid #ffdeb4;rotate:45deg;transform-origin:0 0; }
+.fm-radar span { position:absolute;inset:-10px;transform:rotate(var(--north));font:bold 13px Georgia;color:#ffe7b1;text-shadow:0 1px 3px black;text-align:center; }
+.fm-target { transform:translate(-50%,-100%); text-align:center; pointer-events:none; filter:drop-shadow(0 1px 3px #110f13); }
+.fm-target span { font:700 12px ui-monospace,monospace; color:#fff8df; }
+.fm-target i { display:block; width:10px; height:10px; border:2px solid var(--gold); background:#362519b3; transform:rotate(45deg); margin:6px auto; }
+.fm-target b { position:absolute; left:100%; top:160%; font:bold 34px Georgia; color:#ffe58a; animation:fm-damage .32s ease-out forwards; }
+@keyframes fm-damage { from{transform:scale(1.6)} to{transform:translate(5px,-28px)} }
+.koki-hunt-status {
+  left:50%; bottom:calc(var(--base) + 20px); transform:translateX(-50%);
+  padding:9px 32px; white-space:nowrap; pointer-events:none; font-weight:700; font-size:14px; letter-spacing:.08em;
+  background:linear-gradient(90deg,transparent,#142323d9 18% 82%,transparent);
+}
+.koki-hunt-status[data-warning='true'] { background:linear-gradient(90deg,transparent,#9f2419ee 15% 85%,transparent); }
+.koki-hunt-status[data-opening='true'] { color:#ffdd8a; }
+.fm-pause { position:absolute; inset:0; z-index:2; display:grid; place-items:center; background:#0c1517ab; }
+@media(max-width:1060px) {
+  .koki-hunt-arena-head { gap:7px; }
+  .koki-hunt-arena-head>div:first-child {position:absolute;top:calc(100% + 4px);right:0}
+  .koki-hunt-meter[data-kind='monster'] { width:24vw; }
+  .koki-hunt-controls p { max-width:220px; line-height:2; }
+  .koki-hunt-status { bottom:calc(var(--base) + 95px); }
+  .fm-radar { bottom:calc(var(--base) + 60px); }
+}
+@media(pointer:coarse),(max-width:700px),(max-width:1100px) and (max-height:540px) {
+  .koki-hunt--playing { --inset-x:max(10px,env(safe-area-inset-left),env(safe-area-inset-right)); --inset-y:max(10px,env(safe-area-inset-top)); --base:max(12px,env(safe-area-inset-bottom)); }
+  .koki-hunt-arena-nav button,.koki-hunt .fm-lock { min-height:40px; padding:5px 8px; font-size:11px; }
+  .koki-hunt-arena kbd,.koki-hunt-controls p {display:none}
+  .koki-hunt .fm-lock { bottom:calc(var(--base) + clamp(115px,32vmin,145px)); }
+  .koki-hunt .koki-hunt-strikes button { border-radius:50%; padding:0; font-size:12px; }
+  .fm-radar { bottom:calc(var(--base) + clamp(115px,32vmin,145px)); width:76px; }
+  .koki-hunt-status { bottom:var(--base); font-size:12px; padding:7px 16px; }
+}
+@media(max-width:700px) {
+  .koki-hunt-meters {grid-template-columns: min(40vw,205px);gap:4px;}
+  .fm-hud-portrait {display:none}
+  .koki-hunt-meter {font-size:10px}
+  .koki-hunt-meter[data-kind='monster'] {top:calc(100% + 24px);width:min(58vw,315px)}
+  .koki-hunt-arena-head>div:first-child {display:flex;align-items:center;gap:6px}
+  .koki-hunt-arena-head .koki-hunt-kicker {font-size:10px}
+  .koki-hunt-time {font-size:11px}
+  .koki-hunt-arena-nav {gap:2px}
+  .koki-hunt-arena-nav button,.koki-hunt .koki-hunt-arena-fullscreen {padding:4px;min-width:34px}
+  .koki-hunt-status {bottom:calc(var(--base) + 10px);font-size:11px;letter-spacing:0}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .fm-radar {width:60px;}
+  .koki-hunt-arena-head>div:first-child { display:none; }
+  .koki-hunt-meter[data-kind='monster'] { top:0; width:23vw; }
+  .koki-hunt-meter[data-kind='monster'] span {font-size:13px}
+  .koki-hunt-meter[data-kind='monster'] b {display:none}
+}
+.fm-radar small { position:absolute; bottom:6%; left:50%; transform:translateX(-50%); white-space:nowrap; font:bold 10px monospace; text-shadow:1px 1px 2px black; }
+@media(min-width:760px) and (max-height:760px) {
+  .koki-hunt-quest-section { margin-top:0; max-width:min(1080px,160svh); }
+  .koki-hunt-quest-section h2 { margin:0 0 14px; font-size:36px; }
+  .fm-mode { top:35px; }
+  .koki-hunt-quest-copy { padding:14px 20px; }
+  .koki-hunt-quest-copy h3 {font-size:26px}
+  .koki-hunt-quest-copy p:not(.koki-hunt-kicker) {margin:5px 0 10px}
 }

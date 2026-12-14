@@ -10,8 +10,10 @@ function finish(color: number, roughness = .85, metalness = 0) {
 export function makeBlade() {
   const blade = new THREE.Group()
   const leather = finish(0x221f22), binding = finish(0x956238)
-  const steel = finish(0xc9dbe2, .38, .54), spine = finish(0x506b79, .55, .45)
-  const brass = finish(0xb68d55, .58, .35)
+  const steel = finish(0xe1e3df, .27, .71), spine = finish(0x788287, .38, .63)
+  const brass = finish(0xb68d55, .45, .48)
+  steel.userData.grain=spine.userData.grain='steel'
+  steel.emissive.setHex(0x2f3439)
   carve(blade, leather, [[0, -.13, 0, .041, .044], [0, -.104, 0, .052, .055], [0, .12, 0, .043, .049], [0, .17, 0, .056, .055]], 12)
   for (let i = 0; i < 5; i++) carve(blade, binding, [[0, -.09 + i * .047, 0, .049, .053], [0, -.079 + i * .047, 0, .05, .053]], 10)
   carve(blade, brass, [[-.21, .145, 0, .016, .023], [-.15, .185, 0, .036, .038], [0, .194, 0, .056, .057], [.16, .165, 0, .034, .037], [.20, .20, 0, .014, .022]], 10)
@@ -27,8 +29,21 @@ export function makeBlade() {
       if (i) ix.push(a - 2, a - 1, a, a - 1, a + 1, a)
     })
     const faces = side === 1 ? ix : ix.slice().reverse()
-    surface(blade, spine, ridge, faces)
-    surface(blade, steel, edge, faces)
+    for (const [points,material] of [[ridge,spine],[edge,steel]] as const){
+      const uv:number[]=[], color:number[]=[]
+      for(let i=0;i<points.length;i+=3){
+        const t=points[i+1]
+        const shade=(i%6===0?.65:1.23)*(.96+.24*Math.sin(8*t))
+        color.push(shade,shade,shade)
+        uv.push(points[i]*3,t)
+      }
+      surface(blade,material,points,faces,color).geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
+    }
+    for(const y of [.294,.408,.497]){
+      const r=y===.294?.044:.022
+      carve(blade,brass,[[.012,y-r,side*.046,.003,.004],[.012,y,side*.046,r*.64,.011],[.012,y+r,side*.046,.003,.004]],8)
+    }
+    carve(blade,brass,[[.012,.55,side*.046,.008,.006],[.046,1.13,side*.046,.004,.005],[.067,1.35,side*.046,.001,.002]],9)
   }
   batchRig(blade)
   return blade
