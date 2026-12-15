@@ -270,6 +270,6 @@ VITE_SHIKI_REPORT=1 pnpm vitest run src/lib/__tests__/shiki.balance.test.ts --re
 ## デプロイ設定のポイント
 
 - **base パス**: `vite.config.ts` で build/preview 時のみ `/OOTD/` を付与（dev はルートのまま）。リポジトリ名を変えるならこの値と `index.html` の OGP URL を合わせて変更する
-- **OGP**: `index.html` の `og:url` / `og:image` は絶対URL。`node scripts/make-og.mjs` でコラージュOG画像を再生成できる
+- **OGP**: `index.html` の `og:url` / `og:image` は絶対URL。`node scripts/make-og.mjs` でコラージュOG画像を再生成できる。`#/` 以降はクローラーに届かないので、ゲームごとのOGPは静的ページ `public/game/<name>/index.html` が持ち、共有ボタン（`GameShareButton`）はそちらのURLを渡す。画像は `pnpm og:games <name>` で作る（`hunt` の背景だけは `scripts/hunt-og-still.js` をブラウザで動かして撮る）
 - **`.nojekyll`**: `public/` に配置済み（Pages の Jekyll 処理を無効化）
 - 初回のみ GitHub の Settings → Pages → Source を「GitHub Actions」にする
