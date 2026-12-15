@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import KokiHuntTitle from './KokiHuntTitle'
 import GameFullscreenButton from './GameFullscreenButton'
+import GameShareButton from './GameShareButton'
 import { scrollGameToTop } from '../lib/gameFullscreen'
 import { useI18n } from '../lib/i18n'
 import {
@@ -575,7 +576,7 @@ export default function KokiHuntGameView({ onBack }: { onBack: () => void }) {
           <button className="game-back" onClick={onBack}>
             ← {t('ゲーム選択にもどる')}
           </button>
-          <GameFullscreenButton />
+          <GameShareButton game="hunt" title={HUNT_TITLE} />
         </div>
 
         {!entered && <KokiHuntTitle onStart={() => setEntered(true)} />}

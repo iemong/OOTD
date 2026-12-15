@@ -8,7 +8,7 @@ import GameFullscreenButton from './GameFullscreenButton'
 // どのゲームも最初の画面にこのボタンを置いているので、全画面ボタンもここに並べる。
 // 全画面ボタンを別の場所に置いているゲーム（Grand Theft Outfit）は fullscreen={false} で外す。
 type Props = {
-  game: 'memory' | 'duel' | 'platform' | 'tower' | 'chari' | 'quiz' | 'slot' | 'shiki' | 'kisekae' | 'clash' | 'gto'
+  game: 'memory' | 'duel' | 'platform' | 'tower' | 'chari' | 'quiz' | 'slot' | 'shiki' | 'kisekae' | 'clash' | 'gto' | 'hunt'
   title: string
   fullscreen?: boolean
 }

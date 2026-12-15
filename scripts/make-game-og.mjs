@@ -1,5 +1,5 @@
-// ゲーム別OGP画像 public/og-{memory,duel,platform,tower,chari,quiz,slot,shiki,kisekae,gto}.png (1200x630) を生成する。
-// 素材はローカルの public/cutouts/*.webp（透過切り抜き）のみ。ネットワーク不要。
+// ゲーム別OGP画像 public/og-{memory,duel,platform,tower,chari,quiz,slot,shiki,kisekae,gto,hunt}.png (1200x630) を生成する。
+// 素材はローカルの public/cutouts/*.webp（透過切り抜き）と、hunt だけ scripts/assets/ の静止画。ネットワーク不要。
 // 各ゲームの実際の配色（カード裏の濃紺・季節色・Canvasのクリーム地など）を再現する。
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -557,9 +557,80 @@ async function gto() {
   await save('gto', '#12172b', layers, title)
 }
 
+// ---- Fashion Monster Hunter: 大型獣の牙の前で刀を構える ----------------------
+// 背景はゲーム内の3Dをそのまま撮った1枚（撮り直しは scripts/hunt-og-still.js）。
+// ロゴと金の枠は src/components/kokiHunt.css の .fm-title に合わせる
+async function hunt() {
+  const still = await sharp(path.join(ROOT, 'scripts/assets/hunt-og-still.webp')).modulate({ saturation: 0.92 }).toBuffer()
+  // 昼の狩場を、逆光の残る薄暗い色へ落とす
+  const dusk = svg(`
+    <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93a0a2"/><stop offset="0.55" stop-color="#f3e3c2"/><stop offset="1" stop-color="#c9b591"/>
+    </linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#d)"/>`)
+  const glow = svg(`
+    <defs><radialGradient id="s" gradientUnits="userSpaceOnUse" cx="905" cy="120" r="430">
+      <stop offset="0" stop-color="#ffae52" stop-opacity="0.8"/><stop offset="0.45" stop-color="#d9772e" stop-opacity="0.36"/><stop offset="1" stop-color="#d9772e" stop-opacity="0"/>
+    </radialGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#s)"/>`)
+  const shade = svg(`
+    <defs>
+      <linearGradient id="l" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#101b17" stop-opacity="0.93"/><stop offset="0.3" stop-color="#132019" stop-opacity="0.76"/><stop offset="0.56" stop-color="#132019" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.78" stop-color="#16180f" stop-opacity="0"/><stop offset="1" stop-color="#16180f" stop-opacity="0.6"/>
+      </linearGradient>
+      <radialGradient id="v" cx="0.6" cy="0.48" r="0.72">
+        <stop offset="0.55" stop-color="#0c0f0b" stop-opacity="0"/><stop offset="1" stop-color="#0c0f0b" stop-opacity="0.45"/>
+      </radialGradient>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#l)"/><rect width="${W}" height="${H}" fill="url(#b)"/><rect width="${W}" height="${H}" fill="url(#v)"/>`)
+
+  const CX = 300
+  const serif = `font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif" font-weight="700" text-anchor="middle"`
+  const word = (text, y) =>
+    [[7, '#10160e'], [5, '#252319'], [3, '#735934'], [1, '#43301c'], [0, 'url(#gold)']]
+      .map(([dy, fill]) => `<text x="${CX - 3}" y="${y + dy}" ${serif} font-size="118" letter-spacing="-5" fill="${fill}">${text}</text>`)
+      .join('')
+  const corner = (x, y, sx, sy) =>
+    `<path transform="translate(${x} ${y}) scale(${sx} ${sy})" d="M0 0H46L39 7H7V39L0 46Z" fill="url(#metal)"/>`
+  const blade = (angle) =>
+    `<path transform="rotate(${angle} ${CX} 118)" d="M${CX} 92q4 8 3 34h4v3h-5v11h-4v-11h-5v-3h4q-1-26 3-34Z" fill="#f1dbab"/>`
+  const title = svg(`
+    <defs>
+      <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.15" stop-color="#fff3cf"/><stop offset="0.6" stop-color="#f3dca2"/><stop offset="1" stop-color="#c79f5c"/>
+      </linearGradient>
+      <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fae3aa"/><stop offset="0.36" stop-color="#8f6e40"/><stop offset="0.6" stop-color="#c3a365"/><stop offset="1" stop-color="#574429"/>
+      </linearGradient>
+    </defs>
+    <rect x="5" y="5" width="${W - 10}" height="${H - 10}" fill="none" stroke="#2b241b" stroke-width="10"/>
+    <rect x="18" y="18" width="${W - 36}" height="${H - 36}" fill="none" stroke="#d9bb7f" stroke-opacity="0.6" stroke-width="1.5"/>
+    ${corner(14, 14, 1, 1)}${corner(W - 14, 14, -1, 1)}${corner(14, H - 14, 1, -1)}${corner(W - 14, H - 14, -1, -1)}
+    <circle cx="${CX}" cy="118" r="35" fill="#26362e" stroke="#dfc28c" stroke-width="2"/>
+    <circle cx="${CX}" cy="118" r="30" fill="none" stroke="#dfc28c" stroke-width="1.5"/>
+    ${blade(42)}${blade(-42)}
+    <text x="${CX + 7}" y="207" ${serif} font-size="36" letter-spacing="14" fill="#ffebc4">FASHION</text>
+    ${word('Monster', 312)}${word('Hunter', 418)}
+    <path d="M${CX - 190} 462H${CX - 14}M${CX + 14} 462H${CX + 190}" stroke="#dfc28c" stroke-opacity="0.7" stroke-width="1.5"/>
+    <path d="M${CX} 455l7 7-7 7-7-7Z" fill="#dfc28c"/>
+    <text x="${CX + 2}" y="512" font-family="'Hiragino Mincho ProN', 'Yu Mincho', serif" font-weight="600" text-anchor="middle" font-size="29" letter-spacing="4" fill="#fff0c8">出勤服のまま、狩りに出る。</text>
+    <text x="${CX + 1}" y="560" text-anchor="middle" font-family="Menlo, monospace" font-size="17" fill="#fff0c8" opacity="0.85" letter-spacing="2">HUNTING ACTION · 出勤服アーカイブ GAME</text>
+  `)
+  const layers = [
+    { input: still, left: 0, top: 0 },
+    { input: dusk, left: 0, top: 0, blend: 'multiply' },
+    { input: glow, left: 0, top: 0, blend: 'screen' },
+    { input: shade, left: 0, top: 0 },
+  ]
+  await save('hunt', '#101b17', layers, title)
+}
+
 // 引数でゲーム名を渡すと、そのゲームの画像だけ作り直す（例: node scripts/make-game-og.mjs slot）。
 // 引数なしなら全部。くり抜きが増えると選ばれる素材が変わるので、既存の画像を動かしたくないときは名前を指定する
-const GAMES = { memory, duel, platform, tower, chari, quiz, slot, shiki, kisekae, gto }
+const GAMES = { memory, duel, platform, tower, chari, quiz, slot, shiki, kisekae, gto, hunt }
 const only = process.argv.slice(2)
 for (const [name, make] of Object.entries(GAMES)) {
   if (only.length === 0 || only.includes(name)) await make()
