@@ -17,31 +17,72 @@ export function surface(parent: THREE.Object3D, mat: Surface, positions: number[
   return mesh
 }
 
+function interpolateRings(rings: Section[], steps: number) {
+  if (steps === 1) return rings
+  const points: Section[] = []
+  for (let i = 0; i < rings.length - 1; i++) {
+    const a = rings[Math.max(0, i - 1)],
+      b = rings[i],
+      c = rings[i + 1],
+      d = rings[Math.min(rings.length - 1, i + 2)]
+    for (let j = 0; j < steps; j++) {
+      const t = j / steps
+      points.push(
+        b.map((v, k) => {
+          const r = v + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + t * (3 * (v - c[k]) + d[k] - a[k])))
+          return k < 3 ? r : Math.max(0.001, r)
+        }) as Section,
+      )
+    }
+  }
+  points.push(rings[rings.length - 1])
+  return points
+}
+
 // Keep cross-sections perpendicular to the spine even at bends in a horn or limb.
-export function carve(parent: THREE.Object3D, mat: Surface, sections: Section[], sides = 14,
-  tint?: (ring: number, angle: number) => number) {
-  const vertices: number[] = [], colors: number[] = [], indices: number[] = []
+export function carve(
+  parent: THREE.Object3D,
+  mat: Surface,
+  sections: Section[],
+  sides = 14,
+  tint?: (ring: number, angle: number) => number,
+) {
+  const vertices: number[] = [],
+    colors: number[] = [],
+    indices: number[] = []
   const uv: number[] = []
+  const steps = sections.length < 3 || sides < 9 ? 1 : sides >= 14 ? 3 : 2
+  sides = sides >= 14 ? Math.ceil(sides * 1.55) : sides >= 9 ? sides + 4 : sides
+  sections = interpolateRings(sections, steps)
+  const grain: Grain | undefined = mat.userData.grain
   const stride = sides + 1
   let distance = 0
-  const circumference = Math.PI * Math.max(...sections.map(section => section[3] + section[4]))
+  const circumference = Math.PI * Math.max(...sections.map((section) => section[3] + section[4]))
   const centers = sections.map(([x, y, z]) => new THREE.Vector3(x, y, z))
   let axis = new THREE.Vector3(1, 0, 0)
   sections.forEach(([, , , width, depth], i) => {
     if (i > 0) distance += centers[i].distanceTo(centers[i - 1])
-    const tangent = centers[Math.min(i + 1, centers.length - 1)].clone().sub(centers[Math.max(0, i - 1)]).normalize()
-    if (Math.abs(tangent.dot(axis)) > .96) axis.set(0, 0, 1)
+    const tangent = centers[Math.min(i + 1, centers.length - 1)]
+      .clone()
+      .sub(centers[Math.max(0, i - 1)])
+      .normalize()
+    if (Math.abs(tangent.dot(axis)) > 0.96) axis.set(0, 0, 1)
     axis.addScaledVector(tangent, -axis.dot(tangent)).normalize()
     const second = new THREE.Vector3().crossVectors(tangent, axis)
     for (let j = 0; j <= sides; j++) {
-      const a = j * 2 * Math.PI / sides
-      const p = centers[i].clone().addScaledVector(axis, width * Math.cos(a)).addScaledVector(second, depth * Math.sin(a))
+      const a = (j * 2 * Math.PI) / sides
+      const fold = grain === 'canvas' ? 0.029 * Math.sin(a * 7 + distance * 27) + 0.017 * Math.cos(a * 4 - distance * 53) : 0
+      const p = centers[i]
+        .clone()
+        .addScaledVector(axis, width * Math.cos(a) * (1 + fold))
+        .addScaledVector(second, depth * Math.sin(a) * (1 + fold))
       vertices.push(p.x, p.y, p.z)
-      uv.push(circumference * j / sides, distance)
-      const value = tint?.(i, a) ?? 1
+      uv.push((circumference * j) / sides, distance)
+      const value = (tint?.(i / steps, a) ?? 1) * (1 + fold * 2.5)
       colors.push(value, value, value)
       if (i > 0 && j < sides) {
-        const prev = (i - 1) * stride + j, next = prev + 1
+        const prev = (i - 1) * stride + j,
+          next = prev + 1
         indices.push(prev, next, prev + stride, next, next + stride, prev + stride)
       }
     }
@@ -51,9 +92,11 @@ export function carve(parent: THREE.Object3D, mat: Surface, sections: Section[],
   const mesh = surface(parent, mat, vertices, indices, colors)
   mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   const normals = mesh.geometry.getAttribute('normal')
-  const a = new THREE.Vector3(), b = new THREE.Vector3()
+  const a = new THREE.Vector3(),
+    b = new THREE.Vector3()
   for (let i = 0; i < sections.length; i++) {
-    const first = i * stride, last = first + sides
+    const first = i * stride,
+      last = first + sides
     a.fromBufferAttribute(normals, first).add(b.fromBufferAttribute(normals, last)).normalize()
     normals.setXYZ(first, a.x, a.y, a.z)
     normals.setXYZ(last, a.x, a.y, a.z)
@@ -66,9 +109,9 @@ export function batchRig(root: THREE.Group) {
   const grains = new Map<Grain, THREE.DataTexture>()
   const palette = new Map<string, Surface>()
   const materials = new Set<Surface>()
-  root.traverse(node => {
+  root.traverse((node) => {
     if (!(node instanceof THREE.Group)) return
-    const batches = new Map<Surface, { p: number[], n: number[], c: number[], uv: number[], ix: number[] }>()
+    const batches = new Map<Surface, { p: number[]; n: number[]; c: number[]; uv: number[]; ix: number[] }>()
     for (const mesh of [...node.children]) {
       if (!(mesh instanceof THREE.Mesh)) continue
       const src: Surface = mesh.material
@@ -84,15 +127,20 @@ export function batchRig(root: THREE.Group) {
           const map = grains.get(grain) ?? makeGrain(grain)
           grains.set(grain, map)
           mat.map = mat.bumpMap = map
-          mat.bumpScale = grain === 'hide' ? .023 : .008
+          mat.bumpScale = 0.004
         }
         palette.set(key, mat)
       }
       let b = batches.get(mat)
-      if (!b) { b = { p: [], n: [], c: [], uv: [], ix: [] }; batches.set(mat, b) }
+      if (!b) {
+        b = { p: [], n: [], c: [], uv: [], ix: [] }
+        batches.set(mat, b)
+      }
       mesh.updateMatrix()
       const g = mesh.geometry.applyMatrix4(mesh.matrix)
-      const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color')
+      const p = g.getAttribute('position'),
+        n = g.getAttribute('normal'),
+        c = g.getAttribute('color')
       const uv = g.getAttribute('uv')
       const offset = b.p.length / 3
       for (let i = 0; i < p.count; i++) {
@@ -117,5 +165,5 @@ export function batchRig(root: THREE.Group) {
       node.add(mesh)
     }
   })
-  materials.forEach(m => m.dispose())
+  materials.forEach((m) => m.dispose())
 }

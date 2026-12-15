@@ -1,16 +1,22 @@
 import { RIVAL_LOOKS } from './kokiHuntLooks'
 
 export const HUNT_TITLE = 'Fashion Monster Hunter'
-export const HUNT_LEAD = '出勤服を選んで、服好きのkokiたちと退勤後のファッションバトル。'
+export const HUNT_LEAD = '出勤服のkokiで、退勤後の狩猟へ。大型獣の予兆を読んで回避し、反撃の一撃を叩き込もう。'
 
-export const FIELD = { width: 760, height: 444 }
+export const FIELD = { width: 1020, height: 720 }
 export const HUNTS = [
-  { id: 'cinder', name: RIVAL_LOOKS.cinder.label, place: '夕暮れの採石場', telegraph: '50年代のジャケットを集める古着好き。木製ハンガーを引いたら、横へ回避。', hp: 185, speed: 60, damage: 23, windup: 1.05, recovery: 1.48 },
-  { id: 'gale', name: RIVAL_LOOKS.gale.label, place: '風鳴りの高台', telegraph: '赤いコートにストールを合わせる重ね着好き。布を広げたら、円の外へ。', hp: 230, speed: 78, damage: 28, windup: 0.88, recovery: 1.38 },
+  { id: 'cinder', name: '煤角獣', place: '夕暮れの採石場', telegraph: '直線に突進する。横へ避けてから近づこう。', hp: 185, speed: 60, damage: 23, windup: 1.05, recovery: 1.48 },
+  { id: 'gale', name: '薄明翼', place: '風鳴りの高台', telegraph: '翼の周囲を薙ぎ払う。円の外へ回避しよう。', hp: 230, speed: 78, damage: 28, windup: 0.88, recovery: 1.38 },
 ] as const
 
 export type HuntId = (typeof HUNTS)[number]['id']
-export type Hunt = (typeof HUNTS)[number]
+export const DUELS = HUNTS.map(hunt => ({
+  ...hunt, duel: true as const, name: RIVAL_LOOKS[hunt.id].label,
+  telegraph: hunt.id === 'cinder'
+    ? '50年代のジャケットを集める古着好き。木製ハンガーを引いたら、横へ回避。'
+    : '赤いコートにストールを合わせる重ね着好き。布を広げたら、円の外へ。',
+}))
+export type Hunt = ((typeof HUNTS)[number] & { duel?: false }) | (typeof DUELS)[number]
 export type Point = { x: number; y: number }
 export type Field = { width: number; height: number }
 export type Action = 'slash' | 'heavy' | 'dodge'
@@ -36,8 +42,10 @@ export type Battle = {
   phase: Phase
   phaseTimer: number
   pattern: 'charge' | 'sweep'
+  engaged: boolean
   attacksMade: number
   elapsed: number
+  damage: number
   impact: number
   impactedMonster: boolean
   signal: Signal | null
@@ -74,7 +82,8 @@ export const ATTACKS = {
   slash: { range: 103, cost: 9, damage: 13, time: 0.28 },
   heavy: { range: 123, cost: 25, damage: 29, time: 0.57 },
 }
-const DODGE = { cost: 19, time: 0.31, speed: 475 }
+export const DODGE = { cost: 19, time: 0.31, speed: 475 }
+export const SWEEP_TIME = .26
 export const SWEEP_RADIUS = 128
 export const CHARGE_WIDTH = 116
 export const CHARGE_SPEED = 555
@@ -83,13 +92,13 @@ export const CHARGE_TIME = .43
 export function createBattle(hunt: Hunt): Battle {
   return {
     hunt, field: FIELD,
-    player: { x: 200, y: 285 },
+    player: hunt.duel ? { x: 200, y: 285 } : { x: 295, y: 380 },
     monster: { x: 535, y: 200 },
-    aim: { x: -1, y: 0 }, dodgeDir: { x: 1, y: 0 },
+    aim: { x: -.8, y: .6 }, dodgeDir: { x: 1, y: 0 },
     hp: 100, monsterHp: hunt.hp, stamina: 100, attack: null, combo: 0, comboTimer: 0, queuedSlash: false,
     playerTimer: 0, dodgeTimer: 0,
     phase: 'prowl', phaseTimer: 0.65, pattern: hunt.id === 'cinder' ? 'charge' : 'sweep', attacksMade: 0,
-    elapsed: 0, impact: 0, impactedMonster: false, signal: null, signalTimer: 0, struck: false, result: null,
+    engaged: Boolean(hunt.duel), elapsed: 0, damage: 0, impact: 0, impactedMonster: false, signal: null, signalTimer: 0, struck: false, result: null,
   }
 }
 
@@ -119,6 +128,7 @@ export function act(battle: Battle, action: Action, move: Point): Battle {
 
 function damagePlayer(battle: Battle) {
   if (battle.struck || battle.dodgeTimer > 0) return
+  battle.damage = battle.hunt.damage
   battle.hp = Math.max(0, battle.hp - battle.hunt.damage)
   battle.struck = true
   battle.attack = null
@@ -150,9 +160,11 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
     if (next.playerTimer <= 0) {
       const attack = ATTACKS[next.attack]
       if (dist(next.player, next.monster) <= attack.range) {
-        // 回復中の隙を突くと、強撃の威力が上がる。
+        const towardPlayer = direction(next.monster, next.player)
+        const flank = !hunt.duel && towardPlayer.x * next.aim.x + towardPlayer.y * next.aim.y < -.25
         const damage = next.attack === 'heavy' && next.phase === 'recover' ? 41 : attack.damage + (next.combo === 3 ? 10 : 0)
-        next.monsterHp = Math.max(0, next.monsterHp - damage)
+        next.damage = damage + (flank ? 9 : 0)
+        next.monsterHp = Math.max(0, next.monsterHp - next.damage)
         next.impact = 0.24
         next.impactedMonster = true
         next.signal = next.attack
@@ -183,8 +195,13 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
   next.phaseTimer -= dt
   if (next.phase === 'prowl') {
     const distance = dist(next.monster, next.player)
+    if (!next.engaged && distance > 265) {
+      next.aim = direction(next.monster, next.player)
+      return next
+    }
+    next.engaged = true
     next.aim = direction(next.monster, next.player)
-    if (distance > 74) next.monster = step(field, next.monster, next.aim, hunt.speed * dt, 47)
+    if (distance > (hunt.duel ? 74 : 80)) next.monster = step(field, next.monster, next.aim, hunt.speed * dt, 47)
     const alternate = next.attacksMade % 3 === 2 && next.monsterHp <= hunt.hp * .65
     const pattern = (hunt.id === 'cinder') !== alternate ? 'charge' : 'sweep'
     if (next.phaseTimer <= 0 && distance < (pattern === 'charge' ? 248 : 152)) {
@@ -196,7 +213,7 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
     }
   } else if (next.phase === 'windup' && next.phaseTimer <= 0) {
     next.phase = 'strike'
-    next.phaseTimer = next.pattern === 'charge' ? CHARGE_TIME : .26
+    next.phaseTimer = next.pattern === 'charge' ? CHARGE_TIME : SWEEP_TIME
   } else if (next.phase === 'strike') {
     if (next.pattern === 'charge') next.monster = step(field, next.monster, next.aim, CHARGE_SPEED * Math.min(dt, next.phaseTimer + dt), 47)
     const radius = next.pattern === 'charge' ? CHARGE_WIDTH / 2 : SWEEP_RADIUS
@@ -209,15 +226,28 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
     next.phase = 'prowl'
     next.phaseTimer = .55
   }
+  // 突進中に押し戻すと、接触したままプレイヤーが場外まで運ばれてしまう。
+  if (!hunt.duel && !next.dodgeTimer && next.phase !== 'strike') {
+    const distance = dist(next.monster, next.player)
+    const separation = 79
+    if (distance < separation) {
+      const away = direction(next.monster, next.player)
+      next.player = step(field, next.player, away, separation - distance, 20)
+      const remaining = separation - dist(next.monster,next.player)
+      if (remaining>0) next.monster = step(field,next.monster,away,-remaining,47)
+    }
+  }
   return next
 }
 
 export type Records = Partial<Record<HuntId, number>>
-const STORAGE_KEY = 'ootd-koki-hunt-records'
+function recordKey(duel: boolean) {
+  return duel ? 'ootd-koki-hunt-records' : 'ootd-koki-hunt-3d-records'
+}
 
-export function loadRecords(): Records {
+export function loadRecords(duel = false): Records {
   try {
-    const data = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')
+    const data = JSON.parse(window.localStorage.getItem(recordKey(duel)) ?? '{}')
     return Object.fromEntries(HUNTS.flatMap(({ id }) => {
       const time = data?.[id]
       return typeof time === 'number' && Number.isFinite(time) && time > 0 ? [[id, time]] : []
@@ -227,15 +257,15 @@ export function loadRecords(): Records {
   }
 }
 
-export function saveRecord(records: Records, id: HuntId, elapsed: number): Records {
-  const saved = loadRecords()
+export function saveRecord(records: Records, id: HuntId, elapsed: number, duel = false): Records {
+  const saved = loadRecords(duel)
   const next: Records = {}
   for (const hunt of HUNTS) {
     const time = Math.min(records[hunt.id] ?? Infinity, saved[hunt.id] ?? Infinity, hunt.id === id ? elapsed : Infinity)
     if (Number.isFinite(time)) next[hunt.id] = time
   }
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    window.localStorage.setItem(recordKey(duel), JSON.stringify(next))
   } catch {
     // ゲーム画面を開いている間は、保存が無効でも記録を表示できる。
   }

@@ -1131,6 +1131,12 @@ export const EN: Record<string, string> = {
   '直前ガードでジャストガード · ガード＋左右で回避 · 空中↓＋攻撃でメテオ · 崖はつかめる': 'Guard at the last moment for a just guard · guard + left/right to dodge · air ↓ + attack for a meteor · ledges can be grabbed',
 
   // 退勤ハント
+  '狩場を読み込めませんでした。もう一度お試しください。': 'Could not load the hunting grounds. Please try again.',
+  '背後からの攻撃でダメージ増加': 'Hits from behind deal extra damage',
+  'ドラッグで見回す': 'Drag to look around',
+  '視点回転': 'Rotate',
+  '自由視点': 'Free look',
+  'ロックオン': 'Lock on',
   '出勤服を選んで、服好きのkokiたちと退勤後のファッションバトル。': 'Pick a workday outfit and face two fashion-loving versions of koki after work.',
   'ファッションバトル': 'Fashion battle',
   '今日の相手は、服が大好きなファッションモンスター。お気に入りの出勤服で挑もう。': 'Today’s rivals live for fashion. Face them in your favorite workday outfit.',
