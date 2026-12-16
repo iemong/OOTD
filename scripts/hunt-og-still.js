@@ -27,7 +27,8 @@ export async function render() {
   renderer.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
-  const updateWorld = makeWorld(scene, hunt.id, false, landscape)
+  const battle = { ...createBattle(hunt), elapsed: 1.85, engaged: true, phase: 'windup', phaseTimer: 0.12 }
+  const updateWorld = makeWorld(scene, hunt.id, false, landscape, battle.field)
   scene.add(hunter.root, monster.root)
   // 翼の暗がりに刀と横顔が沈まないよう、手前から当てる
   const key = new THREE.SpotLight(0xffd9a0, 150, 14, 0.5, 0.7)
@@ -41,18 +42,17 @@ export async function render() {
     actor.root.position.set(x, groundHeight(x, z), z)
     actor.root.rotation.y = yaw
   }
-  place(monster, 0.9, -0.3, -0.45)
+  place(monster, 5.2, -14.2, -0.45)
   place(hunter, -3.4, 8.2, 2.2)
 
-  const battle = { ...createBattle(hunt), elapsed: 1.85, engaged: true, phase: 'windup', phaseTimer: 0.12 }
   poseMonster(monster, battle)
   poseHunter(hunter, { ...battle, attack: 'slash', combo: 2, playerTimer: 0.2 }, 0, 0)
 
-  const camera = new THREE.PerspectiveCamera(46, W / H, 0.08, 215)
+  const camera = new THREE.PerspectiveCamera(46, W / H, 0.08, 350)
   camera.position.set(-3.6, 0.75, 13.6)
   camera.lookAt(-4.3, 4, 0)
   camera.updateMatrixWorld()
-  updateWorld(battle.elapsed, camera)
+  updateWorld(battle.elapsed, camera, hunter.root.position)
   renderer.render(scene, camera)
 
   const still = document.createElement('canvas')

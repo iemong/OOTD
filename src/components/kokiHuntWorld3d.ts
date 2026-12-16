@@ -1,9 +1,7 @@
 import * as THREE from 'three'
-import { FIELD, type Field, type HuntId } from '../lib/kokiHunt'
+import type { Field, HuntId } from '../lib/kokiHunt'
 
 export const GROUND_SCALE = 0.046
-const X = (FIELD.width * GROUND_SCALE) / 2
-const Z = (FIELD.height * GROUND_SCALE) / 2
 const TAU = Math.PI * 2
 
 function seeded(seed: number) {
@@ -48,7 +46,7 @@ function texture(image: HTMLImageElement, repeat = 1, normal = false) {
 
 function makeSky(scene: THREE.Scene, landscape: Landscape, warm: boolean) {
   const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(180, 64, 40),
+    new THREE.SphereGeometry(330, 64, 40),
     new THREE.MeshBasicMaterial({
       map: texture(landscape.sky),
       side: THREE.BackSide,
@@ -303,18 +301,21 @@ function canopy(scene: THREE.Scene, items: Instance[], pine: boolean, random: ()
 }
 
 // 布の根元は支柱に固定し、裾と風下だけを揺らす。
-function standards(scene: THREE.Scene, warm: boolean, clock: { value: number }) {
+function standards(scene: THREE.Scene, warm: boolean, clock: { value: number }, X: number, Z: number) {
   const poles: Instance[] = [],
     caps: Instance[] = [],
     flags: Instance[] = []
+  const positions: [number, number][] = []
+  for (const horizontal of [true, false]) {
+    const half = horizontal ? X : Z
+    const count = Math.ceil(half / 10)
+    for (let i = 0; i < count; i++) {
+      const along = half * ((2 * i + 1) / count - 1)
+      positions.push(horizontal ? [along, Z + 0.8] : [X + 0.8, along])
+    }
+  }
   for (const side of [-1, 1]) {
-    for (const [x, z] of [
-      [-16, Z + 0.8],
-      [3, Z + 0.8],
-      [17, Z + 0.8],
-      [X + 0.8, -9],
-      [X + 0.8, 6],
-    ]) {
+    for (const [x, z] of positions) {
       const h = groundHeight(x * side, z * side)
       poles.push([x * side, h + 2.42, z * side, 0.07, 5.38, 0.07, 0x59341b])
       caps.push([x * side, h + 5.18, z * side, 0.12, 0.24, 0.12, 0xeab658])
@@ -351,16 +352,18 @@ function standards(scene: THREE.Scene, warm: boolean, clock: { value: number }) 
   }
 }
 
-export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, landscape: Landscape) {
+export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, landscape: Landscape, field: Field) {
+  const X = (field.width * GROUND_SCALE) / 2
+  const Z = (field.height * GROUND_SCALE) / 2
   const warm = id === 'cinder'
   const random = seeded(warm ? 118512 : 78115)
   const pick = (colors: number[]) => colors[Math.floor(random() * colors.length)]
   const sky = makeSky(scene, landscape, warm)
   const clock = { value: 0 }
-  scene.fog = new THREE.Fog(warm ? 0x8d7860 : 0x9ab4c2, 12, 105)
+  scene.fog = new THREE.Fog(warm ? 0x8d7860 : 0x9ab4c2, Math.min(X / 2, 30), 2 * Math.hypot(X, Z) + 50)
   scene.add(new THREE.HemisphereLight(0xe1edff, warm ? 0x936663 : 0x658381, 1.04))
   const sun = new THREE.DirectionalLight(warm ? 0xffc385 : 0xffedcd, 3.5)
-  sun.position.set(25, warm ? 16 : 31, -34)
+  const sunOffset = new THREE.Vector3(25, warm ? 16 : 31, -34)
   sun.castShadow = true
   sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
   Object.assign(sun.shadow.camera, { left: -33, right: 33, top: 27, bottom: -27, near: 1, far: 98 })
@@ -369,7 +372,7 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
   sun.shadow.radius = 2
   const rim = new THREE.DirectionalLight(0xffedd5, 1.62)
   rim.position.set(-4, 6, 15)
-  scene.add(sun, rim)
+  scene.add(sun, sun.target, rim)
 
   const earth = new THREE.Color(warm ? 0xfff3dd : 0xe7eff0)
   const moss = new THREE.Color(warm ? 0x999754 : 0x6f995a)
@@ -385,7 +388,10 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
       0.09 * Math.cos(x * 2.1 - z * 1.33)
     return groundHeight(x, z) + Math.min(d * 0.15, 2.2) * (1 + noise * 0.46)
   }
-  const ground = new THREE.PlaneGeometry(104, 104, 160, 160)
+  const width = 2 * X + 64
+  const depth = 2 * Z + 64
+  const spacing = mobile ? 1 : 0.75
+  const ground = new THREE.PlaneGeometry(width, depth, Math.ceil(width / spacing), Math.ceil(depth / spacing))
   ground.rotateX(-Math.PI / 2)
   const vertices = ground.getAttribute('position')
   const colors = new Float32Array(vertices.count * 3)
@@ -402,13 +408,15 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
   }
   ground.computeVertexNormals()
   ground.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  const map = texture(landscape.earth, 24)
+  const map = texture(landscape.earth, width / 4.33)
+  const normalMap = texture(landscape.soilNormal, width / 4.33, true)
+  normalMap.repeat.y = map.repeat.y = depth / 4.33
   const floor = new THREE.Mesh(
     ground,
     new THREE.MeshStandardMaterial({
       vertexColors: true,
       map,
-      normalMap: texture(landscape.soilNormal, 24, true),
+      normalMap,
       normalScale: new THREE.Vector2(0.85, 0.85),
     }),
   )
@@ -423,11 +431,11 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
   const grass: Instance[] = [],
     flowers: Instance[] = []
   const stone = warm ? [0xeec4a5, 0xffdbb7, 0xcbb4a9, 0xe6b38c] : [0xbac1cc, 0xc7d4df, 0xcad2c8]
-  for (let i = 0; i < 310; i++) {
-    const x = (random() - 0.5) * 89,
-      z = (random() - 0.5) * 81,
+  for (let i = 0; i < (width * depth) / 24; i++) {
+    const x = (random() - 0.5) * (width - 8),
+      z = (random() - 0.5) * (depth - 8),
       d = edge(x, z)
-    if (d < 8) continue
+    if (d < 14) continue
     const base = terrain(x, z)
     if (i % 4 === 0) {
       const r = 1.6 + random() * 3.8
@@ -443,7 +451,8 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
       else pines.push([x, base - 0.25, z, h, h, h, pick([0x314735, 0x455539, 0x345344, 0x496452])])
     }
   }
-  for (let i = 0; i < 1350; i++) {
+  const scale = (X + Z) / 40
+  for (let i = 0; i < 1350 * scale; i++) {
     const x = (random() - 0.5) * (2 * X + 15),
       z = (random() - 0.5) * (2 * Z + 15)
     const d = edge(x, z)
@@ -463,7 +472,7 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
   canopy(scene, leaves, false, random, clock)
   canopy(scene, pines, true, random, clock)
 
-  for (let i = 0; i < (mobile ? 7800 : 13000); i++) {
+  for (let i = 0; i < (mobile ? 7800 : 13000) * scale; i++) {
     const x = (random() - 0.5) * (2 * X + 11),
       z = (random() - 0.5) * (2 * Z + 11)
     const fringe = edge(x, z) > -0.8
@@ -480,7 +489,7 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
   }
   scatter(scene, wildflowers(), flowers)
   const turf = scatter(scene, blades(), grass)
-  standards(scene, warm, clock)
+  standards(scene, warm, clock, X, Z)
   turf.onBeforeCompile = (shader) => {
     shader.uniforms.clock = clock
     shader.vertexShader =
@@ -494,11 +503,11 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
       )
   }
   const dust = new THREE.BufferGeometry()
-  const flecks = new Float32Array(450 * 3)
+  const flecks = new Float32Array(Math.ceil((X + 4) * (Z + 4) * 0.8) * 3)
   for (let i = 0; i < flecks.length; i += 3) {
-    flecks[i] = (random() - 0.5) * 52
+    flecks[i] = (random() - 0.5) * (2 * X + 8)
     flecks[i + 1] = 0.23 + random() ** 2 * 8
-    flecks[i + 2] = (random() - 0.5) * 42
+    flecks[i + 2] = (random() - 0.5) * (2 * Z + 8)
   }
   dust.setAttribute('position', new THREE.BufferAttribute(flecks, 3))
   const haze = new THREE.Points(
@@ -518,6 +527,7 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
       `
       #include <color_fragment>
       diffuseColor.a*=1.-smoothstep(.16,.5,length(gl_PointCoord-.5));
+      diffuseColor.a*=1.-smoothstep(22.,50.,vFogDepth);
     `,
     )
   }
@@ -539,7 +549,9 @@ export function makeWorld(scene: THREE.Scene, id: HuntId, mobile: boolean, lands
       )
     }
   }
-  return (time: number, camera: THREE.Camera) => {
+  return (time: number, camera: THREE.Camera, player: THREE.Vector3) => {
+    sun.target.position.set(player.x, 0, player.z)
+    sun.position.copy(sunOffset).add(sun.target.position)
     sky.position.copy(camera.position)
     clock.value = time
     haze.position.set(Math.sin(time * 0.44) * 2, 0.2 * Math.cos(time * 1.25), Math.cos(time * 0.52) * 1.5)

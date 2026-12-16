@@ -512,3 +512,12 @@
   .koki-hunt-quest-copy h3 {font-size:26px}
   .koki-hunt-quest-copy p:not(.koki-hunt-kicker) {margin:5px 0 10px}
 }
+
+.koki-hunt .hunt-viewer-link {
+  margin-inline: auto 16px;
+  padding: 10px 0;
+  color: #ffdb9b;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}

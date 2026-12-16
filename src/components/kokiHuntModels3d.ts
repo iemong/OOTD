@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { ATTACKS, type Battle } from '../lib/kokiHunt'
+import { ATTACKS, strikeProgress, type Battle } from '../lib/kokiHunt'
 import type { HuntLook } from '../lib/kokiHuntLooks'
 import { batchRig, carve, surface } from './kokiHuntSculpt'
 
@@ -127,6 +127,6 @@ export function poseRival(actor: Actor, battle: Battle) {
   pose.scale.y = windup ? .94 : 1
   pose.rotation.z = .032 * walk + (windup ? .13 : strike ? -.18 : 0) + hit * .22
   const sweep = battle.pattern === 'sweep'
-  const t = strike ? THREE.MathUtils.clamp(1 - battle.phaseTimer / (sweep ? .26 : .43), 0, 1) : 0
+  const t = strikeProgress(battle)
   prop.rotation.set(windup ? -.6 : strike ? -.35 : -.05, strike && sweep ? t * Math.PI * 2 : .12, windup ? .93 : strike ? -.42 : -.21 + walk * .06, 'YXZ')
 }

@@ -1,0 +1,111 @@
+.hunt-studio {
+  --ink: #272623;
+  --line: #30292126;
+  --tint: #ebe6df;
+  --accent-ink: #89552c;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  color: var(--ink);
+  background: radial-gradient(ellipse farthest-side at 50% 52%, #fffefa 0%, transparent 92%), var(--tint);
+  color-scheme: light;
+  user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.hunt-studio[data-id="gale"] {
+  --tint: #dfe8ec;
+  --accent-ink: #24617a;
+}
+.hunt-studio header, .hs-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(18px, 4vw, 80px);
+}
+.hunt-studio header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  min-height: 76px;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff45;
+}
+.hunt-studio header strong, .hunt-studio a, .hunt-studio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink);
+}
+.hunt-studio header strong { justify-self: start; letter-spacing: .13em; font-size: 14px; }
+.hunt-studio header strong svg { width: 26px; height: 26px; }
+.hunt-studio a { justify-self: end; padding-block: 12px; }
+.hunt-studio button {
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  padding: 0 18px;
+  min-height: 38px;
+}
+.hunt-studio button:hover { background: var(--line); }
+.hunt-studio button[aria-pressed="true"] { background: var(--ink); color: white; }
+.hunt-studio :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+.hs-group, .hs-tools { display: flex; gap: 3px; align-items: center; }
+.hunt-studio header .hs-group { background: #3428140d; padding: 4px; border-radius: 10px; }
+.hunt-studio header button { min-width: 106px; }
+.hs-info { padding-top: clamp(16px, 4vh, 52px); }
+.hs-info small, .hs-stage small {
+  font: 600 12px/1.4 var(--font-mono);
+  color: var(--accent-ink);
+  letter-spacing: .14em;
+}
+.hs-info h1 {
+  margin: 6px 0 0;
+  font: 700 clamp(30px, 4.2vw, 68px)/1.12 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  letter-spacing: .04em;
+}
+.hunt-studio .hs-compare { border: 1px solid #43342142; background: #ffffff63; min-height: 42px; }
+.hs-stage { display: flex; min-height: 0; margin-block: 6px 14px; }
+.hs-stage > div { flex: 1; position: relative; min-width: 0; min-height: 0; }
+.hs-stage canvas,.hs-stage svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.hs-stage canvas { cursor: grab; touch-action: none; }
+.hs-stage canvas:active { cursor: grabbing; }
+.hs-stage p { position: absolute; inset: 40% 5% auto; text-align: center; }
+.hs-stage small { position: absolute; top: 10px; left: 4vw; background: #ffffffd9; padding: 5px 9px; border-radius: 4px; z-index: 1; pointer-events:none; }
+.hs-reference { background: #bcb0a8; }
+.hunt-studio[data-id="gale"] .hs-reference { background:#b4b4b6; }
+.hs-reference svg { width: 91%; height: 91%; margin: auto; overflow: hidden; }
+.hunt-studio[data-id="cinder"] [data-side="false"] .hs-reference svg { height: 85%; }
+
+.hs-stage[data-side="true"] { flex-direction: column; }
+.hs-tools { justify-self: center; padding: 6px; border: 1px solid var(--line); background: #fffffff2; border-radius: 14px; box-shadow: 0 8px 28px #3827110f; }
+.hs-tools .hs-group { border-right: 1px solid var(--line); padding-right: 7px; margin-right: 4px; }
+.hs-tools > button:last-child { padding-inline: 11px; }
+.hs-hint { text-align: center; color: #625d58; font-size: 12px; padding: 14px 12px clamp(16px, 4vh, 42px); }
+@media (max-width: 680px) {
+  .hunt-studio header { grid-template-columns: auto auto; min-height: 60px; }
+  .hunt-studio header strong { display: none; }
+  .hunt-studio header button { min-width: 0; }
+  .hunt-studio button, .hunt-studio a { font-size: 12px; padding-inline: 10px; gap: 5px; }
+  .hunt-studio a { padding-inline: 0; }
+  .hs-stage { flex-direction: column; }
+  .hs-tools { gap: 0; padding: 4px; }
+  .hs-tools .hs-group { padding-right: 3px; margin-right: 0; gap: 0; }
+  .hs-hint { font-size: 11px; padding-inline: 18px; }
+}
+@media (max-height: 530px) {
+  .hunt-studio header { min-height: 52px; }
+  .hs-info { padding-top: 8px; }
+  .hs-info small, .hs-hint { display: none; }
+  .hs-info h1 { font-size: 24px; margin: 0; }
+  .hs-tools { margin-bottom: 8px; }
+  .hs-stage { margin-block: 0 4px; }
+}
