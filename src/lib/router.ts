@@ -84,8 +84,8 @@ export function decodeHash(hash: string): Route {
                                     ? 'clash'
                                     : path === 'gto'
                                       ? 'gto'
-                                      : path === 'koki-hunt'
-                                        ? 'koki-hunt'
+                                      : path === 'koki-hunt' || path === 'koki-hunt-viewer'
+                                        ? path
                                         : 'fits'
   const p = new URLSearchParams(query ?? '')
 

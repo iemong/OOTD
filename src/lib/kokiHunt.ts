@@ -3,10 +3,11 @@ import { RIVAL_LOOKS } from './kokiHuntLooks'
 export const HUNT_TITLE = 'Fashion Monster Hunter'
 export const HUNT_LEAD = '出勤服のkokiで、退勤後の狩猟へ。大型獣の予兆を読んで回避し、反撃の一撃を叩き込もう。'
 
-export const FIELD = { width: 1020, height: 720 }
+const DUEL_FIELD = { width: 1020, height: 720 }
+const HUNT_FIELD = { width: 4080, height: 2880 }
 export const HUNTS = [
-  { id: 'cinder', name: '煤角獣', place: '夕暮れの採石場', telegraph: '直線に突進する。横へ避けてから近づこう。', hp: 185, speed: 60, damage: 23, windup: 1.05, recovery: 1.48 },
-  { id: 'gale', name: '薄明翼', place: '風鳴りの高台', telegraph: '翼の周囲を薙ぎ払う。円の外へ回避しよう。', hp: 230, speed: 78, damage: 28, windup: 0.88, recovery: 1.38 },
+  { id: 'cinder', name: '煤角獣', place: '夕暮れの採石場', telegraph: '突進は横へ。跳びかかったら着地点の円から出よう。', hp: 185, speed: 60, damage: 23, windup: 1.05, recovery: 1.48 },
+  { id: 'gale', name: '薄明翼', place: '風鳴りの高台', telegraph: '滑空は横へ。翼を振り回したら円の外へ逃げよう。', hp: 230, speed: 78, damage: 28, windup: 0.88, recovery: 1.38 },
 ] as const
 
 export type HuntId = (typeof HUNTS)[number]['id']
@@ -41,7 +42,8 @@ export type Battle = {
   dodgeTimer: number
   phase: Phase
   phaseTimer: number
-  pattern: 'charge' | 'sweep'
+  pattern: 'charge' | 'sweep' | 'pounce' | 'glide'
+  flight?: { origin: Point; landing: Point; apex: Point }
   engaged: boolean
   attacksMade: number
   elapsed: number
@@ -83,17 +85,50 @@ export const ATTACKS = {
   heavy: { range: 123, cost: 25, damage: 29, time: 0.57 },
 }
 export const DODGE = { cost: 19, time: 0.31, speed: 475 }
-export const SWEEP_TIME = .26
+export const SWEEP_TIME = .94
 export const SWEEP_RADIUS = 128
 export const CHARGE_WIDTH = 116
 export const CHARGE_SPEED = 555
 export const CHARGE_TIME = .43
 
+const durations = { charge: CHARGE_TIME, sweep: SWEEP_TIME, pounce: 1.13, glide: 2.62 }
+const strikeDuration = (battle: Battle) => battle.hunt.duel && battle.pattern === 'sweep' ? .26 : durations[battle.pattern]
+export const hitRadius = { charge: CHARGE_WIDTH / 2, sweep: SWEEP_RADIUS, pounce: 108, glide: 72 }
+export const strikeProgress = (battle: Battle) =>
+  battle.phase === 'strike' ? Math.max(0, Math.min(1, 1 - battle.phaseTimer / strikeDuration(battle))) : 0
+
+export function landingForce(battle: Battle) {
+  if (battle.phase !== 'recover' || (battle.pattern !== 'glide' && battle.pattern !== 'pounce')) return 0
+  return Math.max(0, 1 - (battle.hunt.recovery - battle.phaseTimer) / .42)
+}
+
+const glideApex = .36
+export const lowPass = .79
+export function flightPosition(path: NonNullable<Battle['flight']>, glide: boolean, t: number) {
+  const { origin, landing, apex } = path
+  const climbing = glide && t < glideApex
+  const a = climbing ? origin : apex
+  const b = climbing ? apex : landing
+  const u = climbing ? t / glideApex : glide ? (t - glideApex) / (1 - glideApex) : t
+  const f = glide ? u * u * (3 - 2 * u) : u
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }
+}
+
+// 描画側だけで浮かせると、頭上を通過する相手に地上の攻撃が当たってしまう。
+export function flightHeight(battle: Battle) {
+  const t = strikeProgress(battle)
+  if (battle.pattern === 'pounce') return 4 * t * (1 - t)
+  if (battle.pattern !== 'glide') return 0
+  const u = t < glideApex ? t / glideApex : (1 - t) / (1 - glideApex)
+  return u * u * (3 - 2 * u)
+}
+
 export function createBattle(hunt: Hunt): Battle {
+  const field = hunt.duel ? DUEL_FIELD : HUNT_FIELD
+  const monster = hunt.duel ? { x: 535, y: 200 } : { x: field.width / 2, y: field.height / 2 }
   return {
-    hunt, field: FIELD,
-    player: hunt.duel ? { x: 200, y: 285 } : { x: 295, y: 380 },
-    monster: { x: 535, y: 200 },
+    hunt, field, monster,
+    player: hunt.duel ? { x: 200, y: 285 } : { x: monster.x - 400, y: monster.y + 300 },
     aim: { x: -.8, y: .6 }, dodgeDir: { x: 1, y: 0 },
     hp: 100, monsterHp: hunt.hp, stamina: 100, attack: null, combo: 0, comboTimer: 0, queuedSlash: false,
     playerTimer: 0, dodgeTimer: 0,
@@ -159,7 +194,7 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
     next.playerTimer -= dt
     if (next.playerTimer <= 0) {
       const attack = ATTACKS[next.attack]
-      if (dist(next.player, next.monster) <= attack.range) {
+      if (flightHeight(next) < .16 && dist(next.player, next.monster) <= attack.range) {
         const towardPlayer = direction(next.monster, next.player)
         const flank = !hunt.duel && towardPlayer.x * next.aim.x + towardPlayer.y * next.aim.y < -.25
         const damage = next.attack === 'heavy' && next.phase === 'recover' ? 41 : attack.damage + (next.combo === 3 ? 10 : 0)
@@ -203,8 +238,20 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
     next.aim = direction(next.monster, next.player)
     if (distance > (hunt.duel ? 74 : 80)) next.monster = step(field, next.monster, next.aim, hunt.speed * dt, 47)
     const alternate = next.attacksMade % 3 === 2 && next.monsterHp <= hunt.hp * .65
-    const pattern = (hunt.id === 'cinder') !== alternate ? 'charge' : 'sweep'
-    if (next.phaseTimer <= 0 && distance < (pattern === 'charge' ? 248 : 152)) {
+    const gale = hunt.id === 'gale'
+    const airborne = !hunt.duel && (gale
+      ? next.pattern !== 'glide' && (distance >= 152 || next.attacksMade > 0)
+      : next.attacksMade % 2 === 1)
+    const groundAttack = gale !== alternate ? 'sweep' : 'charge'
+    const pattern = airborne ? (gale ? 'glide' : 'pounce') : groundAttack
+    if (next.phaseTimer <= 0 && distance < (airborne ? 370 : pattern === 'charge' ? 248 : 152)) {
+      if (airborne) {
+        next.flight = {
+          origin: next.monster,
+          apex: pattern === 'glide' ? step(field, next.monster, next.aim, -178, 47) : next.monster,
+          landing: step(field, next.player, next.aim, pattern === 'glide' ? -46 : -53, 47),
+        }
+      }
       next.phase = 'windup'
       next.pattern = pattern
       next.attacksMade += 1
@@ -213,12 +260,17 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
     }
   } else if (next.phase === 'windup' && next.phaseTimer <= 0) {
     next.phase = 'strike'
-    next.phaseTimer = next.pattern === 'charge' ? CHARGE_TIME : SWEEP_TIME
+    next.phaseTimer = strikeDuration(next)
   } else if (next.phase === 'strike') {
     if (next.pattern === 'charge') next.monster = step(field, next.monster, next.aim, CHARGE_SPEED * Math.min(dt, next.phaseTimer + dt), 47)
-    const radius = next.pattern === 'charge' ? CHARGE_WIDTH / 2 : SWEEP_RADIUS
-    if (dist(next.monster, next.player) <= radius) damagePlayer(next)
+    const t = strikeProgress(next)
+    if (next.flight) next.monster = flightPosition(next.flight, next.pattern === 'glide', t)
+    const hits = next.pattern === 'pounce' ? t === 1
+      : next.pattern === 'glide' ? t >= lowPass
+      : next.pattern !== 'sweep' || hunt.duel || (t >= .33 && t <= .84)
+    if (hits && dist(next.monster, next.player) <= hitRadius[next.pattern]) damagePlayer(next)
     if (next.phaseTimer <= 0) {
+      next.flight = undefined
       next.phase = 'recover'
       next.phaseTimer = hunt.recovery
     }

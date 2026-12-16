@@ -1,35 +1,25 @@
 import * as THREE from 'three'
-import { ATTACKS, CHARGE_SPEED, CHARGE_TIME, CHARGE_WIDTH, SWEEP_RADIUS, type Battle } from '../lib/kokiHunt'
+import {
+  ATTACKS,
+  CHARGE_SPEED,
+  CHARGE_TIME,
+  flightPosition,
+  flightHeight,
+  landingForce,
+  hitRadius,
+  lowPass,
+  strikeProgress,
+  type Battle,
+} from '../lib/kokiHunt'
 import { makeBlade, makeHanger, makeScarf, photoActor, posePlayer, poseRival } from './kokiHuntModels3d'
 import { RIVAL_LOOKS, type HuntLook } from '../lib/kokiHuntLooks'
 import { poseHunter, type Hunter } from './kokiHuntCreatures'
+import { clearScene } from './kokiHuntRig'
 import { poseMonster, type Monster } from './kokiHuntMonster'
 import { huntCamera, turnToward } from '../lib/kokiHuntCamera'
 import { GROUND_SCALE, groundHeight, groundPosition, makeWorld, type Landscape } from './kokiHuntWorld3d'
 
 const yawOf = (x: number, z: number) => Math.atan2(x, z)
-
-function clearScene(scene: THREE.Scene) {
-  const materials = new Set<THREE.Material>()
-  const geometries = new Set<THREE.BufferGeometry>()
-  scene.traverse((node) => {
-    if (node instanceof THREE.Mesh || node instanceof THREE.Points) {
-      geometries.add(node.geometry)
-      for (const material of Array.isArray(node.material) ? node.material : [node.material]) materials.add(material)
-    }
-    if (node instanceof THREE.DirectionalLight) node.shadow.dispose()
-    if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose()
-    if (node instanceof THREE.InstancedMesh) node.dispose()
-  })
-  geometries.forEach((geometry) => geometry.dispose())
-  const textures = new Set<THREE.Texture>()
-  materials.forEach((material) => {
-    for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value)
-    material.dispose()
-  })
-  scene.environment?.dispose()
-  textures.forEach((texture) => texture.dispose())
-}
 
 function makeWarning() {
   const geometry = new THREE.PlaneGeometry(1, 1, 18, 10)
@@ -90,11 +80,23 @@ function updateWarning(warning: ReturnType<typeof makeWarning>, battle: Battle, 
   const strike = battle.phase === 'strike'
   warning.visible = battle.phase === 'windup' || strike
   if (!warning.visible) return
-  const reach = charging ? CHARGE_SPEED * (strike ? battle.phaseTimer : CHARGE_TIME) * GROUND_SCALE : 0
-  const diameter = (charging ? CHARGE_WIDTH : SWEEP_RADIUS * 2) * GROUND_SCALE
+  let reach = charging ? CHARGE_SPEED * (strike ? battle.phaseTimer : CHARGE_TIME) * GROUND_SCALE : 0
+  const diameter = hitRadius[battle.pattern] * 2 * GROUND_SCALE
+  let angle = -Math.atan2(battle.aim.y, battle.aim.x)
+  if (battle.flight) {
+    const end = groundPosition(battle.flight.landing, battle.field)
+    const start =
+      battle.pattern === 'glide'
+        ? groundPosition(flightPosition(battle.flight, true, Math.max(lowPass, strikeProgress(battle))), battle.field)
+        : end
+    x = start.x
+    z = start.z
+    reach = Math.hypot(end.x - x, end.z - z)
+    angle = -Math.atan2(end.z - z, end.x - x)
+  }
   warning.scale.set(reach + diameter, 1, diameter)
-  warning.rotation.y = -Math.atan2(battle.aim.y, battle.aim.x)
-  warning.position.set(x + battle.aim.x * reach * 0.5, 0, z + battle.aim.y * reach * 0.5)
+  warning.rotation.y = angle
+  warning.position.set(x + Math.cos(angle) * reach * 0.5, 0, z - Math.sin(angle) * reach * 0.5)
   uniforms.extent.value.set(reach + diameter, diameter)
   uniforms.inset.value.set(battle.field.width * GROUND_SCALE * 0.5, battle.field.height * GROUND_SCALE * 0.5)
   uniforms.clock.value = battle.elapsed
@@ -266,8 +268,9 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
   renderer.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
-  const updateWorld = makeWorld(scene, initial.hunt.id, mobile, landscape)
+  const updateWorld = makeWorld(scene, initial.hunt.id, mobile, landscape, initial.field)
   const photos = Array.isArray(actors)
+  const gale = !photos && initial.hunt.id === 'gale'
   const player = photos ? photoActor(look, actors[0], 2.1, makeBlade()) : actors.hunter
   const monster = photos
     ? photoActor(RIVAL_LOOKS[initial.hunt.id], actors[1], 2.7, initial.hunt.id === 'cinder' ? makeHanger() : makeScarf())
@@ -318,12 +321,12 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
     }
   }
   const feet = contact(0.96),
-    shade = contact(photos ? 1.2 : 4.31)
+    shade = contact(photos ? 1.2 : 7.38)
   scene.add(feet, shade)
   const pawShadows =
     'legs' in monster
       ? monster.legs.map((leg) => {
-          const shadow = contact(leg.front ? 1.49 : 1.03)
+          const shadow = contact(leg.front ? 2.44 : 1.58)
           scene.add(shadow)
           return shadow
         })
@@ -336,7 +339,7 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
   const slash = makeSlash()
   scene.add(player.root, monster.root, warning, sparks, slash)
 
-  const camera = new THREE.PerspectiveCamera(56, 1, 0.08, 215)
+  const camera = new THREE.PerspectiveCamera(56, 1, 0.08, 350)
   const foot = new THREE.Vector3()
   function plantFoot(leg: THREE.Object3D, lower: THREE.Object3D, y: number, z: number, stance: number) {
     foot.set(0, y, z)
@@ -357,6 +360,7 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
   let preceding = groundPosition(initial.player, initial.field)
   let gait = 0
   let stride = 0
+  let setback = 1
   let monsterGait = 0
   let monsterStride = 0
   let lastMonster = groundPosition(initial.monster, initial.field)
@@ -381,7 +385,7 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratio, cap))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
-    camera.fov = camera.aspect < 0.8 ? 66 : 52
+    camera.fov = photos ? (camera.aspect < 0.8 ? 66 : 52) : camera.aspect < 0.8 ? 74 : gale ? 66 : 58
     camera.updateProjectionMatrix()
     dirty = false
   }
@@ -410,11 +414,13 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
     const driftZ = p.z - preceding.z
     const speed = dt > 0 ? Math.min(1, Math.hypot(driftX, driftZ) / dt / 8.7) : 0
     const travelled = Math.hypot(m.x - lastMonster.x, m.z - lastMonster.z)
+    const air = flightHeight(battle)
+    const landing = landingForce(battle)
     const cadence = 1 - Math.exp(-dt * 15)
     stride += ((battle.dodgeTimer ? 0 : speed) - stride) * cadence
     gait += stride * dt * 16
-    monsterStride += ((dt > 0 ? Math.min(1, travelled / dt / 3.5) : 0) - monsterStride) * cadence
-    monsterGait += Math.min(22 * dt, travelled * 1.82)
+    monsterStride += ((!battle.flight && dt > 0 ? Math.min(1, travelled / dt / 3.5) : 0) - monsterStride) * cadence
+    monsterGait += Math.min(12 * dt, travelled * 1.02)
     lastMonster = m
     preceding = p
     const bearing = yawOf(dx, dz)
@@ -440,8 +446,11 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
             : player.root.rotation.y
       player.root.rotation.y = turnToward(player.root.rotation.y, heading, 1 - Math.exp(-(battle.dodgeTimer ? 36 : 19) * dt))
       monster.root.rotation.y = turnToward(monster.root.rotation.y, yawOf(battle.aim.x, battle.aim.y), blend)
-      // 長い首の分だけ重心を引き、接近したときの噛みつきと攻撃判定を合わせる。
-      monster.root.translateZ(-(monster.wings.length ? 2.24 : 1.78) * (1 - THREE.MathUtils.smoothstep(distance, 4, 11)))
+      // 突進ですれ違った後も頭を基準にするとカメラが胴体に入ってしまう。
+      const facing = -Math.cos(monster.root.rotation.y - bearing)
+      setback += (THREE.MathUtils.smoothstep(facing, -0.75, 0.45) - setback) * (1 - Math.exp(-dt * 9))
+      monster.root.translateZ(-(gale ? 5.94 : 7.94) * setback)
+      monster.root.position.y = groundHeight(monster.root.position.x, monster.root.position.z)
       shade.position.copy(monster.root.position)
       poseHunter(player, battle, gait, stride)
       poseMonster(monster, battle, monsterGait, monsterStride)
@@ -477,7 +486,7 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
       player.root.position,
       monster.root.position,
       speed > 0.5,
-      battle.phase === 'strike' && battle.pattern === 'charge',
+      (battle.phase === 'strike' && battle.pattern === 'charge') || landing > 0.42,
     )
     slash.visible = Boolean(battle.attack && battle.playerTimer <= ATTACKS[battle.attack].time * 0.4)
     if (slash.visible) {
@@ -496,14 +505,15 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
     const narrow = camera.aspect < 0.8
     const desired = locked ? 1 - THREE.MathUtils.smoothstep(distance, 3.4, 8) : 0
     close += (desired - close) * (fitted ? 1 - Math.exp(-dt * 9) : 1)
-    const follow = (narrow ? 6.35 : 5.15) + zoom + close * (photos ? 1.65 : 2.12)
+    const flight = locked ? air * (battle.pattern === 'glide' ? 1 : 0.86) : 0
+    const follow = (narrow ? 6.35 : 5.15) + zoom + (photos ? close * 1.65 : (gale ? 4.5 : 2.04) + close * 3.12 + flight * 5.3)
     const shoulder = narrow ? 0.54 : 1.06
-    const shake = battle.impact * (battle.impactedMonster ? 0.12 : 0.21) * Math.sin(battle.elapsed * 49)
+    const shake = (battle.impact * (battle.impactedMonster ? 0.12 : 0.21) + landing * 0.13) * Math.sin(battle.elapsed * 49)
     target.set(p.x, player.root.position.y + 1.22 + close * (photos ? 0.52 : 0.36), p.z)
     if (!fitted) focus.copy(target)
     else focus.lerp(target, blend)
     fitted = true
-    const angle = pitch + 0.13 * close
+    const angle = pitch + (photos ? 0.13 : 0.035) * close
     const back = Math.cos(angle) * follow
     camera.position.set(
       focus.x - sin * back - cos * shoulder,
@@ -512,7 +522,7 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
     )
     camera.lookAt(
       focus.x + sin * 2.8 - cos * shoulder * 0.43,
-      focus.y + (photos ? 0.27 : 0.68 + 0.19 * close),
+      focus.y + (photos ? 0.27 : (gale ? 2.88 : 1.86) + 0.48 * close + flight * 2.81),
       focus.z + cos * 2.8 + sin * shoulder * 0.43,
     )
     camera.updateMatrixWorld()
@@ -525,7 +535,7 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
       }
     }
     if (marker) {
-      projected.set(m.x, monster.root.position.y + (photos ? 3.05 : 7.47), m.z).project(camera)
+      projected.set(m.x, monster.root.position.y + (photos ? 3.05 : 13.8 + air * 9), m.z).project(camera)
       const visible = Math.abs(projected.x) < 0.94 && projected.y < 0.82 && projected.y > -0.88 && projected.z < 1
       marker.hidden = !visible
       marker.style.left = 50 + projected.x * 50 + '%'
@@ -537,7 +547,7 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
       radar.style.setProperty('--ry', 50 - 100 * r * Math.cos(yaw - bearing) + '%')
       radar.style.setProperty('--north', yaw - Math.PI + 'rad')
     }
-    updateWorld(battle.elapsed, camera)
+    updateWorld(battle.elapsed, camera, player.root.position)
     renderer.render(scene, camera)
   }
 
@@ -559,10 +569,12 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
 // 一覧では戦闘用の大きな地形やシャドウマップをクエストごとに保持しない。
 export function previewMonster(canvas: HTMLCanvasElement, battle: Battle, model: Monster) {
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(33, 2, 0.1, 50)
   const winged = model.wings.length > 0
-  camera.position.set(winged ? 9.1 : 8.1, 3.64, winged ? 18.3 : 14.5)
-  camera.lookAt(winged ? 0.79 : 0, winged ? 3.67 : 3.43, 0.22)
+  const span = winged ? 10.54 : 7.3
+  const camera = new THREE.OrthographicCamera(-span, span, span / 2, -span / 2, 0.1, 80)
+  model.root.scale.setScalar(1)
+  camera.position.set(32, 4.6, 5.5)
+  camera.lookAt(0, winged ? 2.57 : 2.06, winged ? -6.52 : -2.57)
   const key = new THREE.DirectionalLight(0xffe6c3, 3.5)
   key.position.set(6, 7, 5)
   const rim = new THREE.DirectionalLight(winged ? 0x85ffff : 0xff9232, 5)
@@ -578,7 +590,7 @@ export function previewMonster(canvas: HTMLCanvasElement, battle: Battle, model:
       battle.elapsed += Math.min(0.05, (now - last) * 0.001)
       last = now
       poseMonster(model, battle, 0, 0, true)
-      model.root.rotation.y = Math.sin(battle.elapsed * 0.41) * 0.13
+      model.root.rotation.y = Math.sin(battle.elapsed * 0.41) * 0.194
       renderer.render(scene, camera)
     }
     if (!reduced.matches) frame = requestAnimationFrame(draw)

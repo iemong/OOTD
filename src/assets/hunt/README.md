@@ -1,6 +1,6 @@
 # 狩猟モンスター
 
-`cinder.glb` と `gale.glb` はオリジナルのスキン付きモデルです。動作は `kokiHuntMonster.ts` で制御しています。
+`cinder.glb` と `gale.glb` は[三面図](../../../docs/koki-hunt/README.md)をもとに造形したオリジナルのスキン付きモデルです。動作は `kokiHuntMonster.ts` で制御しています。
 
 `creature-hide.webp` は内蔵 ImageGen で生成した表皮・角・翼膜用のテクスチャです。以下のプロンプトで生成し、配信用に WebP に変換しました。
 

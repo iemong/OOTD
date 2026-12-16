@@ -127,3 +127,25 @@ export function poseBlend(joints: THREE.Object3D[]) {
     }
   }
 }
+
+export function clearScene(scene: THREE.Object3D) {
+  const materials = new Set<THREE.Material>()
+  const geometries = new Set<THREE.BufferGeometry>()
+  scene.traverse((node) => {
+    if (node instanceof THREE.Mesh || node instanceof THREE.Points) {
+      geometries.add(node.geometry)
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) materials.add(material)
+    }
+    if (node instanceof THREE.DirectionalLight) node.shadow.dispose()
+    if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose()
+    if (node instanceof THREE.InstancedMesh) node.dispose()
+  })
+  geometries.forEach((geometry) => geometry.dispose())
+  const textures = new Set<THREE.Texture>()
+  materials.forEach((material) => {
+    for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value)
+    material.dispose()
+  })
+  if (scene instanceof THREE.Scene) scene.environment?.dispose()
+  textures.forEach((texture) => texture.dispose())
+}

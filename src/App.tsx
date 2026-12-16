@@ -27,6 +27,7 @@ const KisekaeGameView = lazy(() => import('./components/KisekaeGameView'))
 const ClashGameView = lazy(() => import('./components/ClashGameView'))
 // 3D の街（three.js と渋谷の地図データ）を抱えるので、開いたときだけ読み込む
 const GtoGameView = lazy(() => import('./components/GtoGameView'))
+const KokiHuntViewer = lazy(() => import('./components/KokiHuntViewer'))
 const KokiHuntGameView = lazy(() => import('./components/KokiHuntGameView'))
 import { useSplits } from './lib/splitsStore'
 import { useHair } from './lib/hairStore'
@@ -55,6 +56,7 @@ export type View =
   | 'clash'
   | 'gto'
   | 'koki-hunt'
+  | 'koki-hunt-viewer'
 
 export type Filters = {
   from: string
@@ -194,6 +196,10 @@ export default function App() {
   ]
     .filter(Boolean)
     .join(' ')
+
+  if (view === 'koki-hunt-viewer') {
+    return <Suspense fallback={<div className="view-loading jp">{t('読み込み中…')}</div>}><KokiHuntViewer /></Suspense>
+  }
 
   const page = (
     <div ref={gameInteractionRef} className={appClass}>

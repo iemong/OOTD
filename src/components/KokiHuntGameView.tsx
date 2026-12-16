@@ -357,10 +357,11 @@ function Arena({
   const opening = hud.phase === 'recover'
   const range = Math.hypot(hud.monster.x - hud.player.x, hud.monster.y - hud.player.y)
   const guidance = range <= ATTACKS.slash.range ? '反撃のチャンス' : '間合いを詰めよう'
+  const warningText = hud.pattern === 'glide' ? '滑空！ 横へ回避' : hud.pattern === 'pounce' ? '跳びかかり！ 円の外へ' : '攻撃範囲から離れよう'
   const notice = paused
     ? '一時停止中'
     : warning
-      ? '攻撃範囲から離れよう'
+      ? warningText
       : hud.signal
         ? SIGNALS[hud.signal]
         : opening
@@ -576,6 +577,7 @@ export default function KokiHuntGameView({ onBack }: { onBack: () => void }) {
           <button className="game-back" onClick={onBack}>
             ← {t('ゲーム選択にもどる')}
           </button>
+          <a className="hunt-viewer-link" href="#/koki-hunt-viewer">{t('3Dビューア')} ↗</a>
           <GameShareButton game="hunt" title={HUNT_TITLE} />
         </div>
 

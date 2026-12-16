@@ -1,17 +1,44 @@
 import { describe, expect, it } from 'vitest'
-import { act, cameraRelativeMove, createBattle, direction, HUNTS, joystickVector, tickBattle, type Battle } from '../kokiHunt'
+import { act, cameraRelativeMove, createBattle, direction, DUELS, flightHeight, HUNTS, joystickVector, tickBattle, type Battle, type Hunt } from '../kokiHunt'
 import { decodeHash, encodeHash } from '../router'
 
 const STILL = { x: 0, y: 0 }
 
-function advance(battle: Battle, seconds: number) {
-  for (let i = 0; i < Math.ceil(seconds * 60); i += 1) battle = tickBattle(battle, STILL, 1 / 60)
+function encounter(hunt: Hunt, offsetX: number, offsetY = 0) {
+  const battle = createBattle(hunt)
+  return { ...battle, player: { x: battle.monster.x + offsetX, y: battle.monster.y + offsetY } }
+}
+
+function advance(battle: Battle, seconds: number, move = STILL) {
+  for (let i = 0; i < Math.ceil(seconds * 60); i += 1) battle = tickBattle(battle, move, 1 / 60)
   return battle
 }
 
 describe('退勤ハント', () => {
   it('ゲームの直接リンクを復元できる', () => {
+    expect(encodeHash(decodeHash('#/koki-hunt-viewer'))).toBe('/koki-hunt-viewer')
     expect(encodeHash(decodeHash('#/koki-hunt'))).toBe('/koki-hunt')
+  })
+
+  it.each(HUNTS)('$nameは広い狩場の中央から開始し、四辺まで逃げたハンターを旧狩場の外まで追う', (hunt) => {
+    const start = createBattle(hunt)
+    expect(start.field).toEqual({ width: 4080, height: 2880 })
+    expect(start.monster).toEqual({ x: 2040, y: 1440 })
+    for (const side of [-1, 1]) {
+      const edge = advance(start, 13, { x: side, y: 0 })
+      const corner = advance(edge, 10, { x: 0, y: side })
+      expect(corner.player.x).toBe(side < 0 ? 20 : start.field.width - 20)
+      expect(corner.player.y).toBe(side < 0 ? 20 : start.field.height - 20)
+      const chase = advance({ ...corner, engaged: true }, 20)
+      expect(Math.abs(chase.monster.x - start.monster.x)).toBeGreaterThan(510)
+      expect(Math.abs(chase.monster.y - start.monster.y)).toBeGreaterThan(360)
+    }
+  })
+
+  it.each(DUELS)('写真対戦の $name は従来の広さと開始位置を維持する', (hunt) => {
+    expect(createBattle(hunt)).toMatchObject({
+      field: { width: 1020, height: 720 }, player: { x: 200, y: 285 }, monster: { x: 535, y: 200 },
+    })
   })
 
   it('間合いの外では斬撃が届かず、攻撃にはスタミナを使う', () => {
@@ -23,8 +50,7 @@ describe('退勤ハント', () => {
   })
 
   it('煤角獣が突進の予兆に入ると、kokiが動いても向きを固定する', () => {
-    const battle = createBattle(HUNTS[0])
-    const near = { ...battle, player: { x: 380, y: 200 } }
+    const near = encounter(HUNTS[0], -155)
     const warning = advance(near, 0.7)
     expect(warning.phase).toBe('windup')
     const sidestep = tickBattle(warning, { x: 0, y: 1 }, 0.04)
@@ -47,11 +73,48 @@ describe('退勤ハント', () => {
   })
 
   it.each(HUNTS)('$nameの回復中は強撃の威力が上がり、HPが尽きるとクエストが終了する', (hunt) => {
-    const battle = createBattle(hunt)
-    const close: Battle = { ...battle, player: { x: 530, y: 280 }, phase: 'recover', phaseTimer: 1.3, monsterHp: 35 }
+    const close: Battle = { ...encounter(hunt, -5, 80), phase: 'recover', phaseTimer: 1.3, monsterHp: 35 }
     expect(advance(act(close, 'heavy', STILL), 0.6).result).toBe('won')
     const danger: Battle = { ...close, monster: { ...close.player }, hp: 10, phase: 'strike', phaseTimer: 0.2 }
     expect(advance(danger, 0.25).result).toBe('lost')
+  })
+
+  it.each(HUNTS)('$name は飛び上がる前に狙いを定め、空中では攻撃が届かず、着地を回避できる', (hunt) => {
+    const start = { ...encounter(hunt, -205), attacksMade: 1, phaseTimer: 0 }
+    const warning = advance(start, .1)
+    const glide = hunt.id === 'gale'
+    expect(warning.pattern).toBe(glide ? 'glide' : 'pounce')
+    expect(warning.phase).toBe('windup')
+    const dodged = act(warning, 'dodge', { x: 0, y: 1 })
+    const airborne = advance(warning, hunt.windup + (glide ? 1 : .51))
+    expect(flightHeight(airborne)).toBeGreaterThan(.9)
+    expect(airborne.hp).toBe(100)
+    expect(airborne.monster.x).toBeGreaterThan(glide ? start.monster.x : start.player.x)
+    const swing = act({ ...airborne, player: airborne.monster, playerTimer: 0 }, 'slash', STILL)
+    expect(advance(swing, .3).signal).toBe('miss')
+    const duration = hunt.windup + (glide ? 2.7 : 1.2)
+    const landed = advance(warning, duration)
+    expect(landed.phase).toBe('recover')
+    expect(flightHeight(landed)).toBe(0)
+    expect(landed.hp).toBe(100 - hunt.damage)
+    const safe = advance(dodged, duration)
+    expect(safe.monster).toEqual(warning.flight?.landing)
+    expect(safe.hp).toBe(100)
+  })
+
+  it('跳びかかりは着地するまで当たらず、直前の回避も間に合う', () => {
+    const start = { ...encounter(HUNTS[0], -90), attacksMade: 1, phaseTimer: 0 }
+    const falling = advance(start, start.hunt.windup + 1)
+    expect(falling.phase).toBe('strike')
+    expect(falling.hp).toBe(100)
+    expect(advance(falling, .2).hp).toBe(77)
+    expect(advance(act(falling, 'dodge', STILL), .2).hp).toBe(100)
+  })
+
+  it.each(DUELS)('写真対戦の $name は飛び上がらない', (hunt) => {
+    const warning = advance({ ...encounter(hunt, -120), attacksMade: 1, phaseTimer: 0 }, .1)
+    expect(warning.pattern).toBe(hunt.id === 'gale' ? 'sweep' : 'charge')
+    expect(warning.flight).toBeUndefined()
   })
 
   it('モンスターから離れる方向を求める', () => {
@@ -76,8 +139,7 @@ describe('退勤ハント', () => {
   })
 
   it('命中後に斬撃をつなぐと三段目のダメージが増える', () => {
-    const start = createBattle(HUNTS[0])
-    const close: Battle = { ...start, player: { x: 530, y: 280 }, phase: 'recover', phaseTimer: 2 }
+    const close: Battle = { ...encounter(HUNTS[0], -5, 80), phase: 'recover', phaseTimer: 2 }
     const first = advance(act(close, 'slash', STILL), 0.3)
     const second = advance(act(first, 'slash', STILL), 0.3)
     const third = advance(act(second, 'slash', STILL), 0.3)
@@ -89,7 +151,7 @@ describe('退勤ハント', () => {
     const start = createBattle(HUNTS[0])
     const idle = advance(start, 8)
     expect(idle.monster).toEqual(start.monster)
-    const seen = advance({ ...idle, player: { x: 275, y: 200 } }, 0.04)
+    const seen = advance({ ...idle, player: { x: idle.monster.x - 260, y: idle.monster.y } }, 0.04)
     expect(seen.engaged).toBe(true)
     const chased = advance({ ...seen, player: start.player }, 0.1)
     expect(chased.monster.x).toBeLessThan(seen.monster.x)
@@ -97,12 +159,12 @@ describe('退勤ハント', () => {
 
   it('背後からの強撃は正面より大きなダメージを与える', () => {
     const exposed: Battle = { ...createBattle(HUNTS[0]), phase: 'recover', phaseTimer: 2, aim: { x: 1, y: 0 } }
-    const from = (x: number) => advance(act({ ...exposed, player: { x, y: 200 } }, 'heavy', STILL), 0.6)
-    expect(from(450).damage).toBeGreaterThan(from(620).damage)
+    const from = (x: number) => advance(act({ ...exposed, player: { x: exposed.monster.x + x, y: exposed.monster.y } }, 'heavy', STILL), 0.6)
+    expect(from(-85).damage).toBeGreaterThan(from(85).damage)
   })
 
   it('突進を受けてもハンターが獣と一緒に端まで運ばれない', () => {
-    const start: Battle = { ...createBattle(HUNTS[0]), player: { x: 620, y: 200 }, phase: 'strike', phaseTimer: 0.43, aim: { x: 1, y: 0 } }
+    const start: Battle = { ...encounter(HUNTS[0], 85), phase: 'strike', phaseTimer: 0.43, aim: { x: 1, y: 0 } }
     const after = advance(start, 0.5)
     expect(after.hp).toBe(77)
     expect(after.player).toEqual(start.player)

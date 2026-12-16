@@ -79,12 +79,33 @@ describe('狩猟中のポーズ', () => {
       if (!(mesh instanceof SkinnedMesh)) return
       skinCount++
       const positions = mesh.geometry.getAttribute('position')
+      const center = mesh.worldToLocal(monster.body.getWorldPosition(new Vector3()))
+      const rest = new Vector3()
       for (let i = 0; i < positions.count; i += 97) {
         mesh.getVertexPosition(i, point)
-        expect(point.lengthSq()).toBeLessThan(100)
+        rest.fromBufferAttribute(positions, i)
+        expect(point.distanceTo(center)).toBeLessThan(rest.length() + 3)
       }
     })
     expect(skinCount).toBeGreaterThan(0)
+  })
+
+  it.each(HUNTS)('$name は離陸時に両足が地面を離れ、着地で重心を落とす', async (hunt) => {
+    const winged = hunt.id === 'gale'
+    const monster = await makeMonster(hunt.id, winged ? gale : cinder)
+    const start = createBattle(hunt)
+    const player = { x: start.monster.x - 195, y: start.monster.y }
+    let battle = tickBattle({ ...start, attacksMade: 1, phaseTimer: 0, player }, still, 0.01)
+    const height = () => monster.body.getWorldPosition(new Vector3()).y
+    const standing = height()
+    battle = tickBattle(battle, still, hunt.windup)
+    battle = tickBattle(battle, still, battle.phaseTimer * (winged ? 0.36 : 0.5))
+    poseMonster(monster, battle)
+    expect(height() - standing).toBeGreaterThan(winged ? 9 : 4)
+    for (const { foot } of monster.legs) expect(foot.getWorldPosition(new Vector3()).y).toBeGreaterThan(3)
+    battle = tickBattle(battle, still, battle.phaseTimer)
+    poseMonster(monster, battle)
+    expect(height()).toBeLessThan(standing)
   })
 
   it.each(HUNTS)('$name は体を斜めに構えたときも頭をハンターに向け、発見直後に姿勢が飛ばない', async (hunt) => {
@@ -120,7 +141,7 @@ describe('狩猟中のポーズ', () => {
     battle.phase = 'strike'
     battle.pattern = 'sweep'
     let angle = 0
-    for (let i = 0; i <= 30; i++) {
+    for (let i = 0; i <= (SWEEP_TIME + 0.25) * 60; i++) {
       const prev = monster.body.quaternion.clone()
       battle.elapsed = i / 60
       battle.phaseTimer = SWEEP_TIME - battle.elapsed
