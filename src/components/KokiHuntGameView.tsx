@@ -47,12 +47,12 @@ const MOVE_KEYS: Record<string, string> = {
   KeyA: 'ArrowLeft',
   KeyD: 'ArrowRight',
 }
-const ACTION_KEYS: Record<string, Action> = { KeyJ: 'slash', KeyK: 'heavy', Space: 'dodge' }
+const ACTION_KEYS: Record<string, Action> = { KeyJ: 'slash', KeyK: 'heavy', KeyH: 'dodge', Space: 'dodge' }
 const WEAPON_HINTS: Record<Weapon, string> = { 剣: 'バランス', 大剣: '長い間合い', 斧: '高威力', バッグ: '連打向き' }
 const ACTIONS = [
   { action: 'slash', label: '斬撃', key: 'J' },
   { action: 'heavy', label: '強撃', key: 'K' },
-  { action: 'dodge', label: '回避', key: 'Space' },
+  { action: 'dodge', label: '回避', key: 'H / Space' },
 ] as const
 type Stick = { pointer: number; center: Point; travel: number; vector: Point }
 const SIGNALS: Record<Signal, string> = {
